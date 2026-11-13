@@ -2,13 +2,13 @@
 // restart ends the games in progress. The rules themselves are all in engine.js.
 
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import * as G from './engine.js';
 import * as Bots from './bots.js';
 import * as Daily from './daily.js';
+import { createLimiter, clientIp } from './limits.js';
+import { createStatic, SECURITY_HEADERS } from './static.js';
 
 const PORT = Number(process.env.PORT) || 4100;
 const DAILY_TZ = process.env.DAILY_TZ || Daily.DEFAULT_TZ; // When the Daily Poll changes over.
@@ -16,8 +16,23 @@ const daily = Daily.createStore(process.env.DAILY_DATA || fileURLToPath(new URL(
 const ROOT = fileURLToPath(new URL('../public', import.meta.url));
 const MAX_ROOMS = 2000;
 const EMPTY_ROOM_MS = 10 * 60_000; // How long an empty room waits for people to reconnect.
+const TRUST_PROXY = process.env.TRUST_PROXY === '1'; // Set behind a reverse proxy, so limits see real visitors.
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+// Rate limits, so one visitor can't flood the server, guess room codes or stuff the Daily Poll.
+const limits = {
+  events: createLimiter({ burst: 60, perMinute: 1_500 }), // per socket: any action (a dragged team mark sends ~15 a second)
+  create: createLimiter({ burst: 8, perMinute: 4 }), // per IP: new rooms
+  badCode: createLimiter({ burst: 12, perMinute: 6 }), // per IP: wrong room codes or seats
+  dailyGuess: createLimiter({ burst: 10, perMinute: 2 }), // per IP: Daily Poll guesses (a household shares one address)
+  dailyRead: createLimiter({ burst: 60, perMinute: 120 }), // per IP: Daily Poll page loads
+};
+const MAX_SOCKETS_PER_IP = 40;
+const socketsPerIp = new Map();
+setInterval(() => Object.values(limits).forEach((l) => l.sweep()), 60_000).unref();
+const httpIp = (req) => clientIp({ headers: req.headers, address: req.socket.remoteAddress }, TRUST_PROXY);
+const TOO_FAST = 'Slow down a little, then try again.';
+
+const serveStatic = createStatic(ROOT);
 
 const http = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://local');
@@ -27,24 +42,14 @@ const http = createServer(async (req, res) => {
     return;
   }
   if (pathname.startsWith('/api/daily')) { await dailyRoute(req, res, pathname); return; }
-  let decoded;
-  try { decoded = decodeURIComponent(pathname); } catch { res.writeHead(400); res.end(); return; }
-  const path = normalize(join(ROOT, decoded === '/' ? 'index.html' : decoded));
-  if (path !== ROOT && !path.startsWith(ROOT + sep)) { res.writeHead(403); res.end(); return; }
-  try {
-    const body = await readFile(path);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not found');
-  }
+  // Browsers ask for /favicon.ico on their own; the icon is an SVG.
+  await serveStatic(req, res, pathname === '/favicon.ico' ? '/favicon.svg' : pathname);
 });
 
 /* The Daily Poll: plain JSON over HTTP, since it needs no room. ---------- */
 
 function sendJson(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 }
 
@@ -65,7 +70,9 @@ async function dailyRoute(req, res, pathname) {
   const now = new Date();
   const day = Daily.dayNumber(now, DAILY_TZ);
   const clock = { nextInMs: Daily.msUntilNextDay(now, DAILY_TZ), timeZone: DAILY_TZ };
+  const ip = httpIp(req);
   try {
+    if (!limits.dailyRead.take(ip)) { sendJson(res, 429, { ok: false, error: TOO_FAST }); return; }
     if (pathname === '/api/daily' && req.method === 'GET') {
       const player = new URL(req.url, 'http://local').searchParams.get('player');
       sendJson(res, 200, {
@@ -75,6 +82,7 @@ async function dailyRoute(req, res, pathname) {
         yesterday: Daily.recapFor(daily, day - 1, player),
       });
     } else if (pathname === '/api/daily/guess' && req.method === 'POST') {
+      if (!limits.dailyGuess.take(ip)) { sendJson(res, 429, { ok: false, error: 'Too many guesses from here today. Try again later.' }); return; }
       const { player, x, y } = await readJson(req);
       sendJson(res, 200, { ok: true, ...clock, result: Daily.submitGuess(daily, day, player, { x, y }, { now: now.valueOf() }) });
     } else sendJson(res, 404, { ok: false, error: 'Not found' });
@@ -145,11 +153,27 @@ function seat(socket, room, player) {
   socket.join(`player:${player.id}`);
 }
 
+// Too many open connections from one address is a script, not a household.
+io.use((socket, next) => {
+  const ip = clientIp(socket.handshake, TRUST_PROXY);
+  const open = socketsPerIp.get(ip) ?? 0;
+  if (open >= MAX_SOCKETS_PER_IP) return next(new Error(TOO_FAST));
+  socketsPerIp.set(ip, open + 1);
+  socket.data.ip = ip;
+  socket.on('disconnect', () => {
+    const left = (socketsPerIp.get(ip) ?? 1) - 1;
+    if (left > 0) socketsPerIp.set(ip, left);
+    else socketsPerIp.delete(ip);
+  });
+  next();
+});
+
 io.on('connection', (socket) => {
   // Runs an action, answers the caller, and refuses bad requests without crashing the server.
   const on = (event, handler) => socket.on(event, (payload, reply) => {
     const answer = typeof reply === 'function' ? reply : () => {};
     try {
+      if (!limits.events.take(socket.id)) throw new G.GameError(TOO_FAST);
       answer({ ok: true, ...handler(payload ?? {}) });
     } catch (error) {
       if (error instanceof G.GameError) answer({ ok: false, error: error.message });
@@ -165,6 +189,7 @@ io.on('connection', (socket) => {
   on('room:create', ({ name, mode }) => {
     if (socket.data.playerId) throw new G.GameError('You are already in a room.');
     if (rooms.size >= MAX_ROOMS) throw new G.GameError('Every room is taken right now. Try again soon.');
+    if (!limits.create.take(socket.data.ip)) throw new G.GameError('That’s a lot of new rooms. Wait a minute, then try again.');
     const code = G.makeCode((c) => rooms.has(c));
     const { room, player } = G.createRoom({ code, name, mode });
     rooms.set(code, room);
@@ -175,8 +200,10 @@ io.on('connection', (socket) => {
 
   on('room:join', ({ code, name }) => {
     if (socket.data.playerId) throw new G.GameError('You are already in a room.');
+    // Wrong codes are limited, so nobody can try codes until they land in a stranger's room.
+    if (!limits.badCode.allows(socket.data.ip)) throw new G.GameError('Too many wrong codes. Wait a minute, then try again.');
     const room = rooms.get(String(code ?? '').trim().toUpperCase());
-    if (!room) throw new G.GameError('No room has that code. Check it and try again.');
+    if (!room) { limits.badCode.take(socket.data.ip); throw new G.GameError('No room has that code. Check it and try again.'); }
     const player = G.joinRoom(room, name);
     seat(socket, room, player);
     checkEmpty(room);
@@ -186,9 +213,10 @@ io.on('connection', (socket) => {
 
   // Coming back after a reload or a dropped connection.
   on('room:resume', ({ code, token }) => {
+    if (!limits.badCode.allows(socket.data.ip)) throw new G.GameError('Too many wrong codes. Wait a minute, then try again.');
     const room = rooms.get(String(code ?? ''));
     const player = room?.players.find((p) => typeof token === 'string' && p.token === token);
-    if (!player) throw new G.GameError('That room has closed.');
+    if (!player) { limits.badCode.take(socket.data.ip); throw new G.GameError('That room has closed.'); }
     seat(socket, room, player);
     G.setConnected(room, player.id, true);
     if (!room.players.some((p) => p.id === room.hostId && p.connected)) room.hostId = player.id;

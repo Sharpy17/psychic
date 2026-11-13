@@ -12,11 +12,29 @@ Needs Node 20 or newer.
 ```bash
 npm install
 npm start        # http://localhost:4100
-npm test         # the game rules
+npm test         # the game rules, the rate limits and the file server
 ```
 
 Set `PORT` to use another port. To play with others on your network, share your computer's address.
 The page itself, including the sample entry on the front page, is in `public/`.
+
+### Going live
+
+- **HTTPS** comes from whatever sits in front of the server (a host such as Render or Fly.io, or a
+  reverse proxy such as Caddy or nginx). It must pass WebSocket upgrades through for `/socket.io/`.
+- **`TRUST_PROXY=1`** when there is such a proxy, so the rate limits see each visitor's own address
+  (from `X-Forwarded-For`) rather than the proxy's. Leave it unset when the server faces the internet
+  directly, or anyone could forge that header.
+- **`DAILY_DATA`** points the Daily Poll's saved guesses somewhere that survives a redeploy
+  (default `data/daily`). **`DAILY_TZ`** sets when the poll changes over.
+- **Ads:** the ad rails on either side of the paper are off. Add `data-ads="on"` to the `<html>` tag in
+  `public/index.html` to bring them back, once there are real ads to put in them.
+
+The server compresses files, lets browsers cache them (checking for changes each visit), and sends
+security headers on every response, all in `server/static.js`. Its Content Security Policy allows only
+this site, Google Fonts and cdnjs (for html2canvas); a new outside source must be added there first.
+Rate limits are set at the top of `server/index.js`: room codes, new rooms, socket messages, Daily
+Poll guesses and connections per address. `/health` answers with the number of open rooms.
 
 ## The three modes
 
@@ -77,6 +95,9 @@ server/
   engine.test.js   tests for the rules and for what each player may see
   cards.js         the deck of boards
   index.js         the web server and Socket.IO rooms
+  static.js        serving public/: compression, caching and security headers
+  limits.js        rate limits
+  daily.js         the Daily Poll
 public/
   index.html       the page
   css/             base and board, page, intro, style (the contest look), game (lobby and play)

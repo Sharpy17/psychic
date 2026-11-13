@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { createStatic } from './static.js';
+
+const root = mkdtempSync(join(tmpdir(), 'pp-static-'));
+writeFileSync(join(root, 'index.html'), `<!doctype html><p>${'front page '.repeat(100)}</p>`);
+writeFileSync(join(root, 'tiny.css'), 'p{}');
+const serve = createStatic(root);
+
+// A stand-in for http.ServerResponse that records what was sent.
+function call(path, headers = {}, method = 'GET') {
+  const res = { status: 0, headers: {}, body: null,
+    writeHead(status, h) { this.status = status; this.headers = h ?? {}; },
+    end(body) { this.body = body ?? null; } };
+  return serve({ method, headers }, res, path).then(() => res);
+}
+
+test('serves index.html for / with security headers and an ETag', async () => {
+  const res = await call('/');
+  assert.equal(res.status, 200);
+  assert.match(res.headers['Content-Type'], /text\/html/);
+  assert.equal(res.headers['X-Content-Type-Options'], 'nosniff');
+  assert.match(res.headers['Content-Security-Policy'], /frame-ancestors 'none'/);
+  assert.equal(res.headers['Cache-Control'], 'no-cache');
+  assert.ok(res.headers.ETag);
+});
+
+test('compresses text for browsers that accept it, but not tiny files', async () => {
+  const gz = await call('/', { 'accept-encoding': 'gzip' });
+  assert.equal(gz.headers['Content-Encoding'], 'gzip');
+  assert.match(gunzipSync(gz.body).toString(), /front page/);
+  const br = await call('/', { 'accept-encoding': 'gzip, br' });
+  assert.equal(br.headers['Content-Encoding'], 'br');
+  const tiny = await call('/tiny.css', { 'accept-encoding': 'br' });
+  assert.equal(tiny.headers['Content-Encoding'], undefined);
+});
+
+test('answers 304 when the browser already has this version', async () => {
+  const first = await call('/');
+  const again = await call('/', { 'if-none-match': first.headers.ETag });
+  assert.equal(again.status, 304);
+  assert.equal(again.body, null);
+});
+
+test('refuses paths outside public/, other methods, and missing files', async () => {
+  assert.equal((await call('/..%2F..%2Fsecret')).status, 403);
+  assert.equal((await call('/', {}, 'POST')).status, 405);
+  const missing = await call('/nope.js');
+  assert.equal(missing.status, 404);
+  assert.match(String(missing.body), /Lost in the mail/);
+});

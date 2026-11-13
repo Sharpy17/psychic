@@ -464,21 +464,23 @@ a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 /* ========== A narrower paper, with ad space on the desk either side ==========
    --pw is the paper's width. Display type scales with it, so the page keeps its
    proportions whatever the window. Rails use the standard ad sizes: 120, 160 and
-   300 wide by 600 tall. They need 640px of height for a 600px ad to fit. */
+   300 wide by 600 tall. They need 640px of height for a 600px ad to fit.
+   The rails only appear with data-ads="on" on <html> (set it in index.html once real ads are
+   sold); without it the paper takes the full width and no ad space shows. */
 :root {
   --rail: 0px;
   --rail-gap: 0px;
   --pw: min(1120px, calc(100vw - 2 * clamp(8px, 2.2vw, 40px)));
 }
 @media (min-width: 1240px) and (min-height: 640px) {
-  :root {
+  :root[data-ads="on"] {
     --rail: 120px;
     --rail-gap: 14px;
     --pw: min(1120px, calc(100vw - 15px - 2 * (var(--rail) + 2 * var(--rail-gap))));
   }
 }
-@media (min-width: 1440px) and (min-height: 640px) { :root { --rail: 160px; --rail-gap: 16px; } }
-@media (min-width: 1840px) and (min-height: 640px) { :root { --rail: 300px; --rail-gap: 24px; } }
+@media (min-width: 1440px) and (min-height: 640px) { :root[data-ads="on"] { --rail: 160px; --rail-gap: 16px; } }
+@media (min-width: 1840px) and (min-height: 640px) { :root[data-ads="on"] { --rail: 300px; --rail-gap: 24px; } }
 
 .sheet { width: var(--pw); max-width: calc(100% - 16px); margin-inline: auto; padding-inline: clamp(16px, calc(var(--pw) * 0.04), 44px); }
 .masthead h1 { font-size: clamp(2.2rem, calc(var(--pw) * 0.06), 4.2rem); }
@@ -491,7 +493,7 @@ a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 
 .ad-rail { display: none; }
 @media (min-width: 1240px) and (min-height: 640px) {
-  .ad-rail { display: block; position: fixed; top: 50%; translate: 0 -50%; z-index: 5; width: var(--rail); }
+  [data-ads="on"] .ad-rail { display: block; position: fixed; top: 50%; translate: 0 -50%; z-index: 5; width: var(--rail); }
   .ad-rail.left { left: calc(50% - var(--pw) / 2 - var(--rail-gap) - var(--rail)); }
   .ad-rail.right { right: calc(50% - var(--pw) / 2 - var(--rail-gap) - var(--rail)); }
 }
