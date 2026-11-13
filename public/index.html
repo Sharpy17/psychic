@@ -62,7 +62,7 @@
       <div class="stamp" aria-hidden="true"><span>Extra!</span></div>
     </header>
 
-    <div class="dateline sc"><span>Vol. I · No. 1</span><span id="today">Game Night Edition</span><span>Free · For 2 or more readers</span></div>
+    <div class="dateline sc"><span>Vol. I · No. 1 · A DaiDai17 paper</span><span id="today">Game Night Edition</span><span>Free · For 2 or more readers</span></div>
 
     <div class="stop-press" aria-live="off">
       <b>Stop press</b>
@@ -289,13 +289,30 @@
       </div>
     </main>
     <section id="game" aria-label="Your game" aria-live="off"></section>
-    <footer>
-      <span>© 2026 The Psychic Plane · A student publication · The ticket and the mail are make-believe, and it all happens on screen</span>
-      <nav>
-        <a href="#how">Rules</a>
-        <a href="#" data-action="soon">Privacy</a>
-        <a href="#" data-action="soon">Contact</a>
-      </nav>
+    <footer class="site-footer">
+      <div class="footer-cols">
+        <div class="footer-brand">
+          <b class="footer-name">The Psychic Plane</b>
+          <span>A mail-in party game, published by <b>DaiDai17</b>.</span>
+        </div>
+        <nav aria-label="The game">
+          <b class="sc">The game</b>
+          <a href="#how">How to play</a>
+          <a href="#" data-daily="open" aria-haspopup="dialog">The Daily Poll</a>
+          <a href="#" data-action="create" aria-haspopup="dialog">Start a room</a>
+          <a href="#" data-action="join" aria-haspopup="dialog">Join a room</a>
+        </nav>
+        <nav aria-label="DaiDai17">
+          <b class="sc">DaiDai17</b>
+          <a href="#" data-action="about" aria-haspopup="dialog">Who we are</a>
+          <a href="#" data-action="contact" aria-haspopup="dialog">Contact</a>
+          <a href="#" data-action="privacy" aria-haspopup="dialog">Privacy</a>
+        </nav>
+      </div>
+      <div class="footer-base">
+        <span>© 2026 DaiDai17 · The Psychic Plane</span>
+        <span>The ticket and the mail are make-believe, and it all happens on screen.</span>
+      </div>
     </footer>
   </div>
 
@@ -393,6 +410,7 @@
                   <div class="board-slot" id="daily-board"></div>
                   <span class="axis-label right" id="daily-right"></span>
                   <span class="axis-label bottom" id="daily-bottom"></span>
+                  <div class="key-slot" id="daily-key"></div>
                 </div>
                 <h2>Daily Poll Entry Form</h2>
                 <p class="sub" id="daily-asked">Fetching today’s poll…</p>
@@ -427,16 +445,10 @@
                 <p>You’re scored at once against the dot as it stood when you mailed. Then it keeps moving all day as guesses pile in. Come back tomorrow to see where it finished and how far it travelled.</p>
               </article>
             </div>
-            <ul class="daily-key" aria-label="What the marks on the chart mean">
-              <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><g class="you-mark"><circle class="you-glow" r="5.4"/><circle class="you-ring" r="3.2"/><circle class="you-core" r="1.75"/><circle class="you-shine" cx="-0.55" cy="-0.6" r="0.5"/></g></svg> Your mark: your guess</li>
-              <li><svg viewBox="-5 -5 10 10" aria-hidden="true"><circle class="key-target" r="3.4"/></svg> The crowd’s dot: the middle of everyone’s guesses</li>
-              <li><svg viewBox="-5 -5 10 10" aria-hidden="true"><circle class="key-crowd" r="3"/></svg> Where the dot stood when you mailed</li>
-              <li><svg viewBox="-5 -5 10 10" aria-hidden="true"><path class="key-road" d="M-4 3 0-1 4 2"/></svg> The road the dot travelled yesterday</li>
-            </ul>
           </div>
 
           <footer>
-            <span id="dp-source">© 2026 The Psychic Plane · Daily Supplement · Every dot made by our readers</span>
+            <span id="dp-source">© 2026 The Psychic Plane · Published by DaiDai17 · Daily Supplement · Every dot made by our readers</span>
             <nav><a href="#" data-daily="close">Back to the front page</a></nav>
           </footer>
         </div>

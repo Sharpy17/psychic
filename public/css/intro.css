@@ -21,7 +21,7 @@ html[data-intro="full"] .intro {
 html.intro-on .creases { opacity: 0; }
 
 .intro > * { position: absolute; }
-.intro-desk { inset: 0; background: var(--wood); }
+.intro-desk { inset: 0; background: var(--desk); }
 .intro-canvas, .intro-film { inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro-dark { inset: 0; background: #0a0604; opacity: 0.95; pointer-events: none; }
 .intro-tint, .intro-vignette { inset: 0; pointer-events: none; }

@@ -4,7 +4,7 @@
 // Each variant page supplies the look (CSS + markup) and must contain:
 //   #board-slot, #demo-top, #demo-bottom, #demo-left, #demo-right, #demo-clue,
 //   #reveal-btn, #demo-result, #modal-root, #toast,
-//   and buttons with data-action="create | join | reveal | shuffle | sound | soon".
+//   and buttons with data-action="create | join | reveal | shuffle | sound | contact | soon".
 // It can tweak wording, sounds and hooks by setting window.LANDING before loading this file.
 
 const CFG = Object.assign({
@@ -277,6 +277,72 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && modalRoot.querySelector('.modal-backdrop')) closeModal();
 });
 
+// ---------- Mark keys ----------
+// A key printed under a board, saying what each dot and line on it means.
+// MARK_ICONS holds the little drawings; markKey([[icon, text], ...]) prints the list.
+const MARK_ICONS = {
+  you: YOU_MARK,
+  crowd: '<circle class="crowd-glow" r="5"/><circle class="crowd-pip" r="2.4"/>',
+  then: '<circle class="then-ring" r="3.2"/>',
+  start: '<circle class="recap-start" r="2.2"/>',
+  road: '<path class="recap-road" d="M-5 3 0-1 5 2"/>',
+  target: '<circle class="reply-ring" r="4.6"/><circle class="reply-target" r="1.9"/>',
+  miss: '<path class="reply-miss" d="M-5 0H5"/>',
+  rival: '<circle class="reply-rival" r="4"/><text class="reply-letter" y="1.6">A</text>',
+  trail: '<path class="trail" d="M-5 3-2-2 1 1 5-3"/>',
+  heat: '<rect class="key-heat" x="-4.5" y="-4.5" width="9" height="9"/>',
+};
+const markKey = (items, label = 'What the marks on the board mean') =>
+  `<ul class="mark-key" aria-label="${esc(label)}">${items.filter(Boolean).map(([icon, text]) =>
+    `<li><svg viewBox="-6 -6 12 12" aria-hidden="true">${MARK_ICONS[icon]}</svg><span>${text}</span></li>`).join('')}</ul>`;
+
+// ---------- Contact ----------
+// The publisher's details for the Contact pop-up. Leave a field empty to hide its row.
+const PUBLISHER = {
+  name: 'DaiDai17',
+  email: '',
+  website: '',
+  address: '',
+};
+
+function contactModal() {
+  const p = PUBLISHER;
+  const rows = [
+    p.email && `<dt>Write to</dt><dd><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></dd>`,
+    p.website && `<dt>On the web</dt><dd><a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\//, ''))}</a></dd>`,
+    p.address && `<dt>By post</dt><dd>${esc(p.address)}</dd>`,
+  ].filter(Boolean).join('');
+  openModal(`
+    <h2>Letters to the Editor</h2>
+    <p>The Psychic Plane is published by <b class="publisher">${esc(p.name)}</b>. Questions, ideas and bug reports are all welcome.</p>
+    ${rows ? `<dl class="contact-list">${rows}</dl>` : '<p class="contact-soon">Our full contact details go to print soon.</p>'}
+    <div class="modal-actions"><button type="button" class="btn primary" data-close>Close</button></div>`);
+}
+
+function aboutModal() {
+  openModal(`
+    <h2>Who we are</h2>
+    <p><b class="publisher">${esc(PUBLISHER.name)}</b> makes The Psychic Plane: a party game dressed as a 1984 newspaper, where friends read each other's minds one clue at a time.</p>
+    <p>Every round is played for one make-believe ticket to the circus.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-action="contact">Get in touch</button>
+      <button type="button" class="btn primary" data-close>Close</button>
+    </div>`);
+}
+
+function privacyModal() {
+  openModal(`
+    <h2>Privacy</h2>
+    <p>No accounts and no sign-up. Here is everything the game keeps:</p>
+    <ul class="privacy-list">
+      <li><b>In your browser:</b> the name you last played under, your Daily Poll guesses and streak, and which picture you chose. Clear your browser's site data to remove them.</li>
+      <li><b>In a room:</b> player names, clues and marks, held only while the room is open.</li>
+      <li><b>For the Daily Poll:</b> where each guess landed, under a random ID, so we can show the crowd's dot. No name is attached.</li>
+    </ul>
+    <p>No analytics and no tracking cookies.</p>
+    <div class="modal-actions"><button type="button" class="btn primary" data-close>Close</button></div>`);
+}
+
 const GAME_MODES = {
   duel: { name: 'Head to Head', who: '2 players' },
   free: { name: 'Free for All', who: '3 to 8 players' },
@@ -378,6 +444,9 @@ document.addEventListener('click', e => {
     el.textContent = CFG.soundLabels[soundOn ? 0 : 1];
     el.setAttribute('aria-pressed', soundOn);
     toast(soundOn ? 'Sound on' : 'Sound off');
+  } else if (action === 'contact' || action === 'about' || action === 'privacy') {
+    e.preventDefault();
+    ({ contact: contactModal, about: aboutModal, privacy: privacyModal })[action]();
   } else if (action === 'soon') {
     e.preventDefault();
     toast('Coming soon');

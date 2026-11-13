@@ -136,6 +136,11 @@
     byId('dp-ticker').textContent = `Today’s name: ${p.text}. The crowd’s dot stays sealed in the editor’s safe until you mail your guess.`;
     byId('daily-fine').textContent = 'One entry per reader per day. Void where prohibited by geese.';
     for (const side of SIDES) byId('daily-' + side).textContent = p.board[side];
+    byId('daily-key').innerHTML = markKey([
+      ['you', 'Your mark: your guess'],
+      ['crowd', 'The crowd’s dot: the middle of everyone’s guesses (shown once you’ve mailed)'],
+      ['then', 'Where the crowd’s dot stood when you mailed'],
+    ]);
     boardSvg.setAttribute('aria-label', `Poll ${p.day}: where would most people put ${p.text}? Top is ${p.board.top}, bottom is ${p.board.bottom}, left is ${p.board.left}, right is ${p.board.right}. Arrow keys move your mark, Enter mails it.`);
     for (const id of ['daily-clue', 'daily-board-wrap', 'daily-hint', 'daily-foot']) show(id, true);
     show('daily-result', false);
@@ -258,11 +263,16 @@
       : 'Nobody guessed, so the dot never left the editor’s spot.';
     recapEl.innerHTML = `
       <span class="recap-kicker">Yesterday’s poll · No. ${number(y.day)}</span>
-      ${svg}
+      <div class="recap-figure">${svg}${markKey([
+        ['start', 'Where the dot started'],
+        ['road', 'The road it travelled'],
+        ['crowd', 'Where it finished'],
+        y.you && ['you', 'Your guess'],
+      ])}</div>
       <div>
         <h3>Where did people put ${esc(y.text)}?</h3>
         <p>${crowd}</p>${mine}
-        <p class="recap-labels">Left: ${esc(y.board.left)} · Right: ${esc(y.board.right)}. The hollow dot is where it started, the dotted road is its journey, the red dot is where it finished${y.you ? ', and the ringed ink dot is your guess' : ''}.</p>
+        <p class="recap-labels">Left: ${esc(y.board.left)} · Right: ${esc(y.board.right)}.</p>
       </div>`;
     recapEl.hidden = false;
   }

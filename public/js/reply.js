@@ -93,7 +93,14 @@
   }
   const labelled = (sheet) => {
     const c = sheet.card;
-    return `<span class="axis-label top">${esc(c.top)}</span><span class="axis-label left">${esc(c.left)}</span><div class="board-slot">${chartSvg(sheet, false)}</div><span class="axis-label right">${esc(c.right)}</span><span class="axis-label bottom">${esc(c.bottom)}</span>`;
+    const you = sheet.marks.some((m) => m.isYou && hasMark(m)), others = sheet.marks.some((m) => !m.isYou && hasMark(m));
+    return `<span class="axis-label top">${esc(c.top)}</span><span class="axis-label left">${esc(c.left)}</span><div class="board-slot">${chartSvg(sheet, false)}</div><span class="axis-label right">${esc(c.right)}</span><span class="axis-label bottom">${esc(c.bottom)}</span>` +
+      markKey([
+        you && ['you', 'Your mark'],
+        others && ['rival', 'Another player’s mark, by their initial'],
+        ['target', 'The target: the closer the ring, the more points'],
+        you && ['miss', 'How far you were from the target'],
+      ]);
   };
   const clueText = (clue) => clue.text ?? 'No clue came in time.';
   const niceTag = (clue) => {
@@ -208,7 +215,14 @@
         <p class="journey-stats"></p>
         <p class="journey-score" aria-live="polite"></p>
       </figure>`;
-    }).join('')}</div>`;
+    }).join('')}</div>` + markKey([
+      ['you', 'Your team’s mark'],
+      ['rival', 'The other team’s mark, by its captain’s initial'],
+      ['trail', 'The path the mark took while the team argued'],
+      ['heat', 'Shaded squares: where the mark lingered'],
+      ['target', 'The target: the closer the ring, the more points'],
+      ['miss', 'How far the final mark was from the target'],
+    ]);
     const panel = (m) => chart.querySelector(`.team-panel[data-team="${CSS.escape(m.team)}"]`);
 
     const steps = [
