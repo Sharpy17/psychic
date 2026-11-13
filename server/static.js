@@ -23,14 +23,14 @@ export const TYPES = {
 const TEXT = new Set(['.html', '.css', '.js', '.json', '.txt', '.webmanifest', '.svg']);
 
 // What the page may load, and from where. Inline scripts and styles are part of the page's design
-// (the intro decides before first paint), so they stay allowed; everything else is our own origin,
-// plus Google Fonts for the typefaces and cdnjs for html2canvas (the intro's snapshot of the page).
+// (the intro decides before first paint), so they stay allowed. Everything else, fonts and
+// libraries included, comes from this site only: no visitor's address goes to a third party.
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "frame-ancestors 'none'",

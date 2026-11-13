@@ -32,7 +32,9 @@ The page itself, including the sample entry on the front page, is in `public/`.
 
 The server compresses files, lets browsers cache them (checking for changes each visit), and sends
 security headers on every response, all in `server/static.js`. Its Content Security Policy allows only
-this site, Google Fonts and cdnjs (for html2canvas); a new outside source must be added there first.
+this site: the fonts (`public/vendor/fonts`, latin subset from Google Fonts, SIL Open Font License)
+and html2canvas (`public/vendor/html2canvas`, MIT) are served from here, so no visitor's address goes
+to a third party. Anything loaded from elsewhere must be added to the policy first.
 Rate limits are set at the top of `server/index.js`: room codes, new rooms, socket messages, Daily
 Poll guesses and connections per address. `/health` answers with the number of open rooms.
 

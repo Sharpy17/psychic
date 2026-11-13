@@ -339,7 +339,7 @@ function privacyModal() {
       <li><b>In a room:</b> player names, clues and marks, held only while the room is open.</li>
       <li><b>For the Daily Poll:</b> where each guess landed, under a random ID, so we can show the crowd's dot. No name is attached.</li>
     </ul>
-    <p>No analytics and no tracking cookies.</p>
+    <p>No analytics and no tracking cookies. Everything on the page, fonts included, comes from our own server, so no other company sees your visit.</p>
     <div class="modal-actions"><button type="button" class="btn primary" data-close>Close</button></div>`);
 }
 

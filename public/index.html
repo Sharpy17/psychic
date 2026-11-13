@@ -27,11 +27,11 @@
   }
   })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Special+Elite&family=UnifrakturMaguntia&display=swap">
+  <!-- Typefaces are served from this site (vendor/fonts), so no visitor's address goes to a third party. -->
+  <link rel="preload" href="vendor/fonts/unifrakturmaguntia-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/old-standard-tt-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <script>document.documentElement.dataset.motion = 'smooth'; /* intro runs at full frame rate here */</script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Ultra&display=swap">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/board.css">
   <link rel="stylesheet" href="css/page.css">
@@ -474,7 +474,8 @@
   <script src="js/daily.js"></script>
   <script src="socket.io/socket.io.js"></script>
   <script src="js/game.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="vendor/html2canvas/html2canvas.min.js"></script> <!-- html2canvas 1.4.1, MIT -->
+
   <script src="js/intro.js"></script>
 </body>
 </html>
