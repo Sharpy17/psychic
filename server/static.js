@@ -60,8 +60,23 @@ main{max-width:420px;margin:16px;padding:28px 30px;background:#f3eee2;box-shadow
 h1{margin:0 0 8px;font-size:1.6rem}a{color:#b3261e;font-weight:700}</style></head>
 <body><main><h1>Lost in the mail</h1><p>There’s no page at this address. It may have moved, or the link was mistyped.</p><p><a href="/">Back to the front page</a></p></main></body></html>`;
 
-export function createStatic(root) {
+const etagOf = (body) => `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`;
+
+function packed(body, compress, quality) {
+  const entry = { body, etag: etagOf(body) };
+  if (compress && body.length > 512) {
+    entry.br = brotliCompressSync(body, { params: { [Z.BROTLI_PARAM_QUALITY]: quality } });
+    entry.gzip = gzipSync(body, { level: quality >= 9 ? 9 : 6 });
+  }
+  return entry;
+}
+
+// renderHtml(text, req), when given, rewrites each HTML page per request (the link preview tags).
+// The few distinct results are kept, compressed, so a repeat costs nothing.
+export function createStatic(root, { renderHtml } = {}) {
   const cache = new Map(); // path -> { mtimeMs, size, body, gzip, br, etag }
+  const rendered = new Map(); // rendered text -> packed entry (oldest dropped past MAX_RENDERED)
+  const MAX_RENDERED = 200;
 
   async function load(path) {
     const info = await stat(path);
@@ -69,12 +84,19 @@ export function createStatic(root) {
     const hit = cache.get(path);
     if (hit && hit.mtimeMs === info.mtimeMs && hit.size === info.size) return hit;
     const body = await readFile(path);
-    const entry = { mtimeMs: info.mtimeMs, size: info.size, body, etag: `"${createHash('sha1').update(body).digest('base64url').slice(0, 20)}"` };
-    if (TEXT.has(extname(path)) && body.length > 512) {
-      entry.br = brotliCompressSync(body, { params: { [Z.BROTLI_PARAM_QUALITY]: 10 } });
-      entry.gzip = gzipSync(body, { level: 9 });
-    }
+    const entry = { mtimeMs: info.mtimeMs, size: info.size, ...packed(body, TEXT.has(extname(path)), 10) };
     cache.set(path, entry);
+    return entry;
+  }
+
+  function render(file, req) {
+    const text = renderHtml(file.body.toString('utf8'), req);
+    let entry = rendered.get(text);
+    if (!entry) {
+      entry = packed(Buffer.from(text, 'utf8'), true, 6);
+      rendered.set(text, entry);
+      if (rendered.size > MAX_RENDERED) rendered.delete(rendered.keys().next().value);
+    }
     return entry;
   }
 
@@ -95,6 +117,7 @@ export function createStatic(root) {
       res.end(req.method === 'HEAD' ? undefined : NOT_FOUND);
       return;
     }
+    if (renderHtml && extname(path) === '.html') file = render(file, req);
     Object.assign(headers, {
       'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream',
       'Cache-Control': cacheControl(path),

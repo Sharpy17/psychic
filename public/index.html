@@ -6,7 +6,22 @@
   <meta name="description" content="The Psychic Plane: read your friends' minds by mail and win a ticket to the circus. A party game for 2 or more.">
   <title>The Psychic Plane</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="theme-color" content="#2a1c13">
+  <!-- Link previews (chat apps and social sites). The server fills in {{ORIGIN}} with the site's
+       address and rewrites the title and description for invite links (?room=CODE); see renderPage()
+       in server/index.js. The image is drawn by tools/og-card.html. -->
+  <link rel="canonical" href="{{ORIGIN}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Psychic Plane">
+  <meta property="og:url" content="{{ORIGIN}}/">
+  <meta property="og:title" content="The Psychic Plane: read your friends’ minds by mail">
+  <meta property="og:description" content="A party game for 2 or more. One clue, one secret spot on the board. Four rounds, then the reply arrives with every answer, and the top name wins a ticket to the circus.">
+  <meta property="og:image" content="{{ORIGIN}}/img/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Psychic Plane: a newspaper clipping headlined “Read your friends’ minds by mail”, with a red circus ticket.">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
   // Decide the intro before first paint: it plays on every visit, except for reduced motion.
   (function () {

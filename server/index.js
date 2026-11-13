@@ -9,6 +9,7 @@ import * as Bots from './bots.js';
 import * as Daily from './daily.js';
 import { createLimiter, clientIp } from './limits.js';
 import { createStatic, SECURITY_HEADERS } from './static.js';
+import { originOf, renderPage } from './page.js';
 
 const PORT = Number(process.env.PORT) || 4100;
 const DAILY_TZ = process.env.DAILY_TZ || Daily.DEFAULT_TZ; // When the Daily Poll changes over.
@@ -32,7 +33,15 @@ setInterval(() => Object.values(limits).forEach((l) => l.sweep()), 60_000).unref
 const httpIp = (req) => clientIp({ headers: req.headers, address: req.socket.remoteAddress }, TRUST_PROXY);
 const TOO_FAST = 'Slow down a little, then try again.';
 
-const serveStatic = createStatic(ROOT);
+// The site's public address, for link previews (e.g. https://psychicplane.com). Without it, the
+// address is read from each request.
+const PUBLIC_URL = process.env.PUBLIC_URL || '';
+const serveStatic = createStatic(ROOT, {
+  renderHtml: (html, req) => renderPage(html, {
+    origin: originOf(req, { publicUrl: PUBLIC_URL, trustProxy: TRUST_PROXY }),
+    room: new URL(req.url, 'http://local').searchParams.get('room') ?? '',
+  }),
+});
 
 const http = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://local');

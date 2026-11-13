@@ -25,6 +25,9 @@ The page itself, including the sample entry on the front page, is in `public/`.
 - **`TRUST_PROXY=1`** when there is such a proxy, so the rate limits see each visitor's own address
   (from `X-Forwarded-For`) rather than the proxy's. Leave it unset when the server faces the internet
   directly, or anyone could forge that header.
+- **`PUBLIC_URL`** is the site's address (for example `https://psychicplane.com`). Link previews need
+  it, since chat apps want a full address for the image. Without it the address is read from each
+  request's Host header, which works but can be forged, so set it in production.
 - **`DAILY_DATA`** points the Daily Poll's saved guesses somewhere that survives a redeploy
   (default `data/daily`). **`DAILY_TZ`** sets when the poll changes over.
 - **Ads:** the ad rails on either side of the paper are off. Add `data-ads="on"` to the `<html>` tag in
@@ -35,6 +38,13 @@ security headers on every response, all in `server/static.js`. Its Content Secur
 this site: the fonts (`public/vendor/fonts`, latin subset from Google Fonts, SIL Open Font License)
 and html2canvas (`public/vendor/html2canvas`, MIT) are served from here, so no visitor's address goes
 to a third party. Anything loaded from elsewhere must be added to the policy first.
+**Link previews:** pasting the site into a chat shows `public/img/og-card.jpg` with a title and
+description (the tags are at the top of `public/index.html`, filled in by `server/page.js`). An
+invite link (`?room=CODE`) gets its own wording, "You're invited to room CODE". It never says whether
+the room exists, so previews can't be used to test codes. The image is drawn by `tools/og-card.html`;
+after changing it, run `node tools/render-og.mjs` (it uses your local Chrome) to redraw the image and
+the home-screen icon.
+
 Rate limits are set at the top of `server/index.js`: room codes, new rooms, socket messages, Daily
 Poll guesses and connections per address. `/health` answers with the number of open rooms.
 
