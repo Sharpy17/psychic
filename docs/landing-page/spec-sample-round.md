@@ -77,7 +77,7 @@ After reveal the reader SHALL be able to start another puzzle. It SHALL show a d
 - **THEN** the first puzzle appears again
 
 ### Requirement: Clue fits its target
-Each puzzle's target SHALL be a position its clue plausibly describes on that puzzle's axes, and SHALL lie within ±85 on both axes, the same bounds the game uses for targets.
+Each puzzle's target SHALL be a position its clue plausibly describes on that puzzle's axes, and SHALL lie within ±85 on both axes, clear of the edges (the game itself can place targets anywhere up to ±100).
 
 #### Scenario: Editor checks a puzzle
 - **WHEN** a puzzle's clue, axes and target are reviewed

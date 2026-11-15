@@ -9,7 +9,7 @@
     { name: 'Miss', limit: Infinity, points: 0 },
   ];
   const RIVALS = ['Marge', 'Dev', 'Sam'];
-  // Targets suit their clues and stay within the game's +/-85 bounds (7.5 to 92.5 on this board).
+  // Targets suit their clues and stay within +/-85 (7.5 to 92.5 on this board), clear of the edges.
   const CARDS = [
     { top: 'Funny', bottom: 'Unfunny', left: 'Ugly', right: 'Cute', clue: 'A pug in a hot dog costume',
       target: { x: 72, y: 24 }, rivals: [{ x: 64, y: 34 }, { x: 50, y: 40 }, { x: 28, y: 62 }] },

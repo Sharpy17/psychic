@@ -284,6 +284,7 @@ const MARK_ICONS = {
   you: YOU_MARK,
   crowd: '<circle class="crowd-glow" r="5"/><circle class="crowd-pip" r="2.4"/>',
   then: '<circle class="then-ring" r="3.2"/>',
+  cloud: '<circle class="cloud-pip" cx="-3" cy="1.5" r="1.4"/><circle class="cloud-pip" cx="2.5" cy="2.5" r="1.4"/><circle class="cloud-pip" cx="0" cy="-2.5" r="1.4"/>',
   start: '<circle class="recap-start" r="2.2"/>',
   road: '<path class="recap-road" d="M-5 3 0-1 5 2"/>',
   target: '<circle class="reply-ring" r="4.6"/><circle class="reply-target" r="1.9"/>',

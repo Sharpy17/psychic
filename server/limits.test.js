@@ -37,7 +37,24 @@ test('sweep forgets buckets that are full again', () => {
 
 test('clientIp trusts X-Forwarded-For only behind a proxy', () => {
   const req = { headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' }, address: '::ffff:10.0.0.1' };
-  assert.equal(clientIp(req, false), '10.0.0.1');
-  assert.equal(clientIp(req, true), '203.0.113.9');
-  assert.equal(clientIp({ headers: {}, address: '::1' }, true), '::1');
+  assert.equal(clientIp(req, 0), '10.0.0.1');
+  assert.equal(clientIp(req, 2), '203.0.113.9');
+  assert.equal(clientIp({ headers: {}, address: '::1' }, 1), '::1');
+});
+
+test('clientIp ignores addresses a visitor forges at the front of X-Forwarded-For', () => {
+  // One proxy: it appends the address it saw, so only the last entry is real.
+  const forged = { headers: { 'x-forwarded-for': '1.2.3.4, 9.9.9.9, 203.0.113.9' }, address: '10.0.0.1' };
+  assert.equal(clientIp(forged, 1), '203.0.113.9');
+  // Two proxies: the visitor is second from the right.
+  assert.equal(clientIp({ headers: { 'x-forwarded-for': '1.2.3.4, 203.0.113.9, 172.16.0.5' }, address: '10.0.0.1' }, 2), '203.0.113.9');
+  // Fewer entries than proxies: the leftmost, which a proxy of ours wrote.
+  assert.equal(clientIp({ headers: { 'x-forwarded-for': '203.0.113.9' }, address: '10.0.0.1' }, 2), '203.0.113.9');
+});
+
+test('clientIp prefers a header the host fills in itself, and only behind a proxy', () => {
+  const req = { headers: { 'fly-client-ip': '203.0.113.9', 'x-forwarded-for': '1.2.3.4, 5.6.7.8' }, address: '10.0.0.1' };
+  assert.equal(clientIp(req, 1, 'Fly-Client-IP'), '203.0.113.9');
+  assert.equal(clientIp(req, 0, 'Fly-Client-IP'), '10.0.0.1');
+  assert.equal(clientIp({ headers: { 'x-forwarded-for': '5.6.7.8' }, address: '10.0.0.1' }, 1, 'Fly-Client-IP'), '5.6.7.8');
 });

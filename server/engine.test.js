@@ -340,6 +340,31 @@ test('the host sets the topic set, and each sheet deals a topic from it', () => 
   assert.throws(() => G.setSettings(room, ids[0], { topicSet: 'pop' }), /lobby/);
 });
 
+test('Grab Bag deals a board and a topic from the same set, and visits every set before repeating', () => {
+  const themed = Object.entries(G.TOPIC_SETS).filter(([, set]) => set.topics && !set.parts);
+  const homeOf = (sheet) => themed.filter(([, set]) => set.topics.includes(sheet.topic)).map(([id]) => id);
+  for (let game = 0; game < 30; game++) {
+    const { room, ids } = setup('free', ['Ann', 'Ben', 'Cy']);
+    G.setSettings(room, ids[0], { topicSet: 'mixed', rounds: { per: 'game', n: 10 } });
+    G.startGame(room, ids[0], 0);
+    const sheets = [];
+    for (let r = 0; r < 10; r++) {
+      const sheet = room.rounds[room.roundIndex].sheets[0];
+      sheets.push({ card: sheet.card, topic: sheet.topic });
+      if (r < 9) { G.expire(room, 0); G.expire(room, 0); }
+    }
+    for (const sheet of sheets) {
+      const homes = homeOf(sheet);
+      assert.equal(homes.length, 1, `"${sheet.topic}" belongs to one set`);
+      assert.ok(G.TOPIC_SETS[homes[0]].cards.includes(sheet.card), `"${sheet.topic}" came with a board from ${homes[0]}`);
+    }
+    // Five sets: each half of a ten-round game visits all five, and no board comes up twice.
+    assert.equal(new Set(sheets.slice(0, 5).flatMap(homeOf)).size, 5);
+    assert.equal(new Set(sheets.slice(5).flatMap(homeOf)).size, 5);
+    assert.equal(new Set(sheets.map((s) => s.card)).size, 10);
+  }
+});
+
 test('"Anything goes" deals no topic', () => {
   const { room, ids } = setup('duel', ['Ann', 'Bo']);
   G.setSettings(room, ids[0], { topicSet: 'open' });

@@ -30,7 +30,7 @@ export { TOPIC_SETS };
 export const WRITE_MS = 90_000;
 export const MARK_MS = 60_000;
 export const GRACE_MS = 2_000; // Lets a mark sent at the final second arrive.
-export const TARGET_BOUND = 85;
+export const TARGET_BOUND = 100; // Targets can land anywhere on the board, edges included.
 export const MAX_CLUE = 60;
 export const MAX_NAME = 16;
 
@@ -102,8 +102,9 @@ export function createRoom({ code, name, mode = 'free', random = Math.random }) 
     players: [],
     roundIndex: -1,
     rounds: [],
-    deck: [],
-    topicDeck: [],
+    decks: {}, // set id -> { cards, topics }: what each set has left to deal
+    setDeck: [], // Grab Bag: the sets it has yet to visit this time round
+    dealt: [], // every board dealt this game
     bags: {},
     // rounds.per is 'game' (n rounds in all) or 'player' (Free for All: each player is psychic n times).
     settings: { topicSet: DEFAULT_TOPIC_SET, rounds: { per: 'game', n: ROUNDS } },
@@ -222,17 +223,31 @@ function drawPsychic(room, bagKey, group) {
 
 const topicSet = (room) => TOPIC_SETS[room.settings.topicSet] ?? TOPIC_SETS[DEFAULT_TOPIC_SET];
 
-// Both decks deal without repeats until they run out.
-function dealCard(room) {
-  if (!room.deck.length) room.deck = topicSet(room).cards.slice();
-  return room.deck.splice(Math.floor(room.random() * room.deck.length), 1)[0];
-}
+const drawFrom = (room, list) => list.splice(Math.floor(room.random() * list.length), 1)[0];
 
-function dealTopic(room) {
-  const { topics } = topicSet(room);
-  if (!topics) return null;
-  if (!room.topicDeck.length) room.topicDeck = topics.slice();
-  return room.topicDeck.splice(Math.floor(room.random() * room.topicDeck.length), 1)[0];
+// One board and one topic, always from the same set, so the topic suits the board. Grab Bag (a set
+// with "parts") takes a different themed set for each deal, and visits them all before it repeats.
+// Within a set, boards and topics deal without repeats until they run out.
+function dealBoard(room) {
+  let id = Object.hasOwn(TOPIC_SETS, room.settings.topicSet) ? room.settings.topicSet : DEFAULT_TOPIC_SET;
+  if (TOPIC_SETS[id].parts) {
+    if (!room.setDeck.length) room.setDeck = TOPIC_SETS[id].parts.slice();
+    id = drawFrom(room, room.setDeck);
+  }
+  const set = TOPIC_SETS[id];
+  const left = (room.decks[id] ??= { cards: [], topics: [] });
+  if (!left.cards.length) left.cards = set.cards.slice();
+  // A board can sit in several sets: pass over one this game has already dealt, while there's a choice.
+  const fresh = left.cards.filter((c) => !room.dealt.includes(c));
+  const card = fresh.length ? fresh[Math.floor(room.random() * fresh.length)] : drawFrom(room, left.cards.slice());
+  left.cards.splice(left.cards.indexOf(card), 1);
+  room.dealt.push(card);
+  let topic = null;
+  if (set.topics) {
+    if (!left.topics.length) left.topics = set.topics.slice();
+    topic = drawFrom(room, left.topics);
+  }
+  return { card, topic };
 }
 
 function randomTarget(room) {
@@ -241,7 +256,7 @@ function randomTarget(room) {
 }
 
 function makeSheet(room, writers, guessers) {
-  return { card: dealCard(room), topic: dealTopic(room), target: randomTarget(room), writers: writers.map((p) => p.id), guessers: guessers.map((p) => p.id), clues: {}, marks: {}, nice: {}, rerolled: {}, deal: 0 };
+  return { ...dealBoard(room), target: randomTarget(room), writers: writers.map((p) => p.id), guessers: guessers.map((p) => p.id), clues: {}, marks: {}, nice: {}, rerolled: {}, deal: 0 };
 }
 
 function makeRound(room) {
@@ -277,8 +292,9 @@ export function startGame(room, playerId, now = Date.now()) {
   room.players = room.players.filter((p) => p.connected);
   room.roundIndex = -1;
   room.rounds = [];
-  room.deck = [];
-  room.topicDeck = [];
+  room.decks = {};
+  room.setDeck = [];
+  room.dealt = [];
   room.bags = {};
   room.reply = null;
   room.totalRounds = plannedRounds(room);
@@ -309,8 +325,7 @@ export function rerollSheet(room, playerId) {
   if (!sheet) refuse('You are not the psychic this round.');
   if (sheet.rerolled[playerId]) refuse('You have used your reroll this turn.');
   if (Object.keys(sheet.clues).length) refuse(sheet.clues[playerId] !== undefined ? 'Your clue is already in.' : 'The other psychic has sealed a clue for this board.');
-  sheet.card = dealCard(room);
-  sheet.topic = dealTopic(room);
+  Object.assign(sheet, dealBoard(room));
   sheet.target = randomTarget(room);
   sheet.rerolled[playerId] = true;
   sheet.deal += 1;

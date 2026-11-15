@@ -22,9 +22,14 @@ The page itself, including the sample entry on the front page, is in `public/`.
 
 - **HTTPS** comes from whatever sits in front of the server (a host such as Render or Fly.io, or a
   reverse proxy such as Caddy or nginx). It must pass WebSocket upgrades through for `/socket.io/`.
-- **`TRUST_PROXY=1`** when there is such a proxy, so the rate limits see each visitor's own address
-  (from `X-Forwarded-For`) rather than the proxy's. Leave it unset when the server faces the internet
-  directly, or anyone could forge that header.
+- **`TRUST_PROXY`** is the number of reverse proxies in front of the server: `1` for a single proxy
+  or host router, `2` when a CDN such as Cloudflare sits in front of that. The rate limits then read
+  each visitor's own address from the right-hand end of `X-Forwarded-For`, which only your proxies
+  write; the left-hand end can be forged by the visitor and is ignored. Leave it unset when the
+  server faces the internet directly. Too low and every visitor shares the proxy's address (the site
+  then stops at 40 connections); too high and addresses can be forged again. If the host sets a
+  header of its own with the visitor's address, name it in **`CLIENT_IP_HEADER`** (for example
+  `fly-client-ip` or `cf-connecting-ip`) and it is used instead.
 - **`PUBLIC_URL`** is the site's address (for example `https://psychicplane.com`). Link previews need
   it, since chat apps want a full address for the image. Without it the address is read from each
   request's Host header, which works but can be forged, so set it in production.
@@ -56,7 +61,9 @@ A clue has 90 seconds and a mark has 60.
 
 **Topics:** the host picks a topic set in the lobby (Grab Bag, Everyday Things, Food & Drink, Pop
 Culture, Creatures & Nature, People & Places, or Anything Goes). Each round deals a board suited to
-the set and a topic such as "A dessert", and the psychic's clue must be one. Sets live in
+the set and a topic such as "A dessert", and the psychic's clue must be one. Grab Bag takes a
+different themed set each round, and deals the board and the topic from that same set, so the two
+always suit each other. Sets live in
 `server/cards.js`.
 
 **Nice clue:** while a clue is on the board, anyone guessing it (and the rival psychic in team games)

@@ -23,7 +23,8 @@
   <meta property="og:image:alt" content="The Psychic Plane: a newspaper clipping headlined “Read your friends’ minds by mail”, with a red circus ticket.">
   <meta name="twitter:card" content="summary_large_image">
   <script>
-  // Decide the intro before first paint: it plays on every visit, except for reduced motion.
+  // Decide the intro before first paint: it plays on every visit, except for reduced motion,
+  // a game in progress and an invite link.
   (function () {
   var d = document.documentElement;
   var inGame = false;
@@ -31,9 +32,11 @@
   // Coming back from a room: no desk intro, the paper just fades in.
   var back = false;
   try { back = !!sessionStorage.getItem('pp-fade'); sessionStorage.removeItem('pp-fade'); } catch (e) {}
+  // An invite link (?room=CODE): a friend is waiting, so no intro either, straight to the join box.
+  var invited = /[?&]room=[A-Za-z0-9]{4}(&|$)/.test(location.search);
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (back && !still) d.classList.add('page-fade-in');
-  var mode = inGame || back || still ? 'none' : 'full';
+  if ((back || invited) && !still) d.classList.add('page-fade-in');
+  var mode = inGame || back || invited || still ? 'none' : 'full';
   d.classList.add('js');
   d.dataset.intro = mode;
   if (mode !== 'none') {
@@ -421,6 +424,9 @@
             <div class="slot">
               <aside class="coupon daily-card" id="daily-card" aria-label="Today’s poll entry form" aria-busy="true">
                 <span class="scissors" aria-hidden="true">✂</span>
+                <h2>Daily Poll Entry Form</h2>
+                <p class="sub" id="daily-asked">Fetching today’s poll…</p>
+                <div class="demo-clue" id="daily-clue" hidden></div>
                 <div class="board-wrap" id="daily-board-wrap" hidden>
                   <span class="axis-label top" id="daily-top"></span>
                   <span class="axis-label left" id="daily-left"></span>
@@ -429,9 +435,6 @@
                   <span class="axis-label bottom" id="daily-bottom"></span>
                   <div class="key-slot" id="daily-key"></div>
                 </div>
-                <h2>Daily Poll Entry Form</h2>
-                <p class="sub" id="daily-asked">Fetching today’s poll…</p>
-                <div class="demo-clue" id="daily-clue" hidden></div>
                 <p class="hint" id="daily-hint" hidden>Not what <i>you</i> think: where would <b>most people</b> put it? Everyone who plays today marks this board, and the crowd’s dot sits in the middle of all their guesses. Drag your mark or tap the board. One guess a day.</p>
                 <div class="demo-foot" id="daily-foot" hidden>
                   <button class="btn primary" type="button" id="daily-mail">Mail my guess</button>

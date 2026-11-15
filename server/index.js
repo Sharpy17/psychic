@@ -17,7 +17,11 @@ const daily = Daily.createStore(process.env.DAILY_DATA || fileURLToPath(new URL(
 const ROOT = fileURLToPath(new URL('../public', import.meta.url));
 const MAX_ROOMS = 2000;
 const EMPTY_ROOM_MS = 10 * 60_000; // How long an empty room waits for people to reconnect.
-const TRUST_PROXY = process.env.TRUST_PROXY === '1'; // Set behind a reverse proxy, so limits see real visitors.
+// How many reverse proxies sit in front of the server (0 when it faces the internet directly), so
+// the limits see each visitor's own address and not a forged one. See clientIp() in limits.js.
+const PROXY_HOPS = Math.max(0, Math.floor(Number(process.env.TRUST_PROXY) || 0));
+const TRUST_PROXY = PROXY_HOPS > 0;
+const CLIENT_IP_HEADER = process.env.CLIENT_IP_HEADER || ''; // The host's own visitor-address header, if it has one.
 
 // Rate limits, so one visitor can't flood the server, guess room codes or stuff the Daily Poll.
 const limits = {
@@ -30,7 +34,7 @@ const limits = {
 const MAX_SOCKETS_PER_IP = 40;
 const socketsPerIp = new Map();
 setInterval(() => Object.values(limits).forEach((l) => l.sweep()), 60_000).unref();
-const httpIp = (req) => clientIp({ headers: req.headers, address: req.socket.remoteAddress }, TRUST_PROXY);
+const httpIp = (req) => clientIp({ headers: req.headers, address: req.socket.remoteAddress }, PROXY_HOPS, CLIENT_IP_HEADER);
 const TOO_FAST = 'Slow down a little, then try again.';
 
 // The site's public address, for link previews (e.g. https://psychicplane.com). Without it, the
@@ -108,6 +112,18 @@ const emptyTimers = new Map();
 const botTurns = new Set(); // Keys of bot turns already scheduled.
 const BOT_DELAY = [1200, 3500]; // A bot thinks for a moment, like a person.
 
+// Timers run outside any request, so an error in one would otherwise stop the whole server and end
+// every game. Instead it is logged, and only the room it happened in is closed.
+function guarded(room, what, run) {
+  try { run(); } catch (error) {
+    console.error(`[${what}] room ${room.code}`, error);
+    try {
+      for (const player of room.players) io.to(`player:${player.id}`).emit('room:closed');
+    } catch { /* Telling the players is a courtesy. */ }
+    if (rooms.get(room.code) === room) deleteRoom(room.code);
+  }
+}
+
 // Each player gets their own view, so nobody is sent what they may not see.
 function sync(room) {
   armTimer(room);
@@ -120,11 +136,11 @@ function scheduleBots(room) {
     if (botTurns.has(turn.key)) continue;
     botTurns.add(turn.key);
     const delay = BOT_DELAY[0] + Math.random() * (BOT_DELAY[1] - BOT_DELAY[0]);
-    setTimeout(() => {
+    setTimeout(() => guarded(room, 'bot', () => {
       botTurns.delete(turn.key);
       if (rooms.get(room.code) !== room) return; // The room has closed.
       if (Bots.playTurn(room, turn)) sync(room);
-    }, delay);
+    }), delay);
   }
 }
 
@@ -134,11 +150,11 @@ function armTimer(room) {
   if (current) clearTimeout(current.handle);
   timers.delete(room.code);
   if (!room.deadline) return;
-  const handle = setTimeout(() => {
+  const handle = setTimeout(() => guarded(room, 'timer', () => {
     timers.delete(room.code);
     G.expire(room);
     sync(room);
-  }, Math.max(0, room.deadline - Date.now()) + G.GRACE_MS);
+  }), Math.max(0, room.deadline - Date.now()) + G.GRACE_MS);
   timers.set(room.code, { deadline: room.deadline, handle });
 }
 
@@ -147,6 +163,7 @@ function deleteRoom(code) {
   if (timer) clearTimeout(timer.handle);
   timers.delete(code);
   rooms.delete(code);
+  clearTimeout(emptyTimers.get(code)); // Or it would fire later and could close a new room with this code.
   emptyTimers.delete(code);
 }
 
@@ -164,7 +181,7 @@ function seat(socket, room, player) {
 
 // Too many open connections from one address is a script, not a household.
 io.use((socket, next) => {
-  const ip = clientIp(socket.handshake, TRUST_PROXY);
+  const ip = clientIp(socket.handshake, PROXY_HOPS, CLIENT_IP_HEADER);
   const open = socketsPerIp.get(ip) ?? 0;
   if (open >= MAX_SOCKETS_PER_IP) return next(new Error(TOO_FAST));
   socketsPerIp.set(ip, open + 1);
@@ -278,5 +295,9 @@ io.on('connection', (socket) => {
     sync(room);
   });
 });
+
+// The last line of defence: anything that slips past the guards above is logged, and the games go on.
+process.on('uncaughtException', (error) => console.error('[uncaught]', error));
+process.on('unhandledRejection', (error) => console.error('[unhandled]', error));
 
 http.listen(PORT, () => console.log(`The Psychic Plane is running on http://localhost:${PORT}`));
