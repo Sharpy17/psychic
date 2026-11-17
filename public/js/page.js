@@ -138,9 +138,12 @@
     if (!canvas || reduced) return;
     const g = canvas.getContext('2d');
     let frame = -1;
+    const root = document.documentElement;
     const loop = now => {
+      if (root.classList.contains('lite')) return; // the dust is the first thing a slow device sheds
       const f = Math.floor(now / 83);
-      if (f !== frame) {
+      // The intro draws its own dust over everything, so the page's waits until it's done.
+      if (f !== frame && !root.classList.contains('intro-on')) {
         frame = f;
         if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
           canvas.width = innerWidth;
@@ -152,6 +155,35 @@
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+  }
+
+  // ---------- Lighter effects on a device that can't keep up ----------
+  // Watches steady play (not the intro, a hidden tab or a one-off stall). If most frames run late
+  // in two windows running, html.lite drops the costliest decoration (see style.css) for the rest
+  // of the visit, and the intro draws at a lower resolution next time.
+  function watchFrames() {
+    const root = document.documentElement;
+    if (root.classList.contains('lite') || reduced) return;
+    let last = 0, n = 0, late = 0, badWindows = 0;
+    const tick = now => {
+      const dt = now - last;
+      last = now;
+      if (dt > 0 && dt < 250 && !root.classList.contains('intro-on')) {
+        n++;
+        if (dt > 24) late++; // under ~40 frames a second
+        if (n === 90) {
+          badWindows = late > 45 ? badWindows + 1 : 0;
+          n = late = 0;
+          if (badWindows >= 2) {
+            root.classList.add('lite');
+            try { sessionStorage.setItem('pp-lite', '1'); } catch (e) {}
+            return;
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   window.PP = Object.assign(window.PP || {}, { rng, halftone, dust, drawPhoto });
@@ -287,6 +319,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     today();
     filmDirt();
+    watchFrames();
     ticker();
     printing();
     (document.fonts?.ready || Promise.resolve()).then(drawPhoto);

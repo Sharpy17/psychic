@@ -38,6 +38,8 @@
   if ((back || invited) && !still) d.classList.add('page-fade-in');
   var mode = inGame || back || invited || still ? 'none' : 'full';
   d.classList.add('js');
+  // This device already showed it can't keep up with the full effects (see watchFrames in page.js).
+  try { if (sessionStorage.getItem('pp-lite')) d.classList.add('lite'); } catch (e) {}
   d.dataset.intro = mode;
   if (mode !== 'none') {
   d.classList.add('intro-on');

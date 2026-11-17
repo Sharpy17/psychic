@@ -32,13 +32,17 @@
   position: absolute;
   left: 50%;
   top: 44%;
-  width: max(150%, 1500px);
+  /* The fan fades out 590px from its centre, so the disc is only as big as can be seen: a rotating
+     layer is painted whole, and at 3x a 1500px disc and its masks take hundreds of MB on a phone. */
+  width: 1200px;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  -webkit-mask: radial-gradient(closest-side, #000 18%, #0009 45%, #0000 78%);
-  mask: radial-gradient(closest-side, #000 18%, #0009 45%, #0000 78%);
+  -webkit-mask: radial-gradient(closest-side, #000 136px, #0009 340px, #0000 590px);
+  mask: radial-gradient(closest-side, #000 136px, #0009 340px, #0000 590px);
 }
+/* On a phone the bill's corners are about 300px out (400px at most), so a 900px disc covers it. */
+@media (max-width: 680px) { .rays { width: 900px; } }
 .rays { background: repeating-conic-gradient(from 0deg, #b3261e26 0deg 5.2deg, #b3261e00 6.4deg 10.8deg, #b3261e26 12deg); }
 .rays::after {
   content: "";
@@ -54,38 +58,65 @@
 @keyframes rays { to { rotate: 360deg; } }
 @keyframes rays-back { to { rotate: -540deg; } }
 
-/* A warm spotlight that drifts on its own and leans toward the pointer. */
+/* A warm spotlight that drifts on its own and leans toward the pointer. It is a fixed-size disc
+   that script moves with `transform` (rests at 50% / 42%), so following the pointer is a GPU move:
+   nothing is restyled or repainted. */
 .spot {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(circle min(34vw, 380px) at var(--mx, 50%) var(--my, 42%), #fff8e2e6, #fff8e200 72%);
+  left: 50%;
+  top: 42%;
+  width: calc(2 * min(34vw, 380px));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #fff8e2e6, #fff8e200 72%);
   mix-blend-mode: soft-light;
+  will-change: transform;
 }
 
-/* Marquee bulbs, placed by script along the inner frame; a soft wave of light runs around them. */
+/* Marquee bulbs, placed by script along the inner frame; a soft wave of light runs around them.
+   The dark bulbs never change. Their light sits in 20 layers, one per step of the wave, and each
+   layer fades as a whole: 20 animations instead of one per bulb. */
 .bulbs { position: absolute; inset: 0; }
-.bulb {
+.bulb, .bulb-wave i {
   position: absolute;
   width: 8px;
   height: 8px;
   margin: -4px 0 0 -4px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #6d5644, #2b1d14 70%);
 }
-.bulb::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
+.bulb { background: radial-gradient(circle at 35% 35%, #6d5644, #2b1d14 70%); }
+.bulb-wave { position: absolute; inset: 0; opacity: 0.25; }
+.bulb-wave i {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   background: radial-gradient(circle at 40% 38%, #fffbe8, #ffd27a 45%, #e8952e 80%);
   box-shadow: 0 1px 6px 2px #ffc85a88;
-  opacity: 0.25;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bulb::after { animation: bulb 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.07s); }
+  .bulb-wave { animation: bulb 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.14s); will-change: opacity; }
 }
-@media (prefers-reduced-motion: reduce) { .bulb:nth-child(2n)::after { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bulb-wave:nth-of-type(2n) { opacity: 1; } }
 @keyframes bulb { 0%, 100% { opacity: 0.2; } 40%, 60% { opacity: 1; } }
+
+/* Looping decorations rest while they're off screen, and while the intro plays over the page. */
+.offscreen .bulb-wave, .offscreen .rays, .offscreen .rays::after, .offscreen .seal-spin,
+.offscreen .pencil, .offscreen .marker-halo, .offscreen .you-glow,
+html.intro-on .bulb-wave, html.intro-on .rays, html.intro-on .rays::after, html.intro-on .seal-spin,
+html.intro-on .caret { animation-play-state: paused; }
+/* Under a pop-up the page sits behind a blurred backdrop, which is redrawn whenever anything
+   beneath it moves: so nothing does. (The film is above the pop-up, so it plays on.) */
+html:has(#modal-root > .modal-backdrop) :is(.bulb-wave, .rays, .seal-spin, .caret, .pencil, .marker-halo, .you-glow, .shout span):not(#modal-root *),
+html:has(#modal-root > .modal-backdrop) .rays::after { animation-play-state: paused; }
+/* The intro's desk is opaque and wears its own film, so the page's film rests underneath it. */
+html.intro-on .film > * { visibility: hidden; }
+
+/* html.lite: a device that couldn't keep up (watchFrames in page.js) sheds the costliest
+   decoration: full-screen blended layers, blurs and the second fan of rays. The page reads the same. */
+html.lite .film-grain, html.lite .film-dirt, html.lite .intro-grain, html.lite .rays::after,
+html.lite .motes { display: none; }
+html.lite .spot { will-change: auto; }
+html.lite .modal-backdrop { backdrop-filter: none; }
 
 .corner { position: absolute; font-size: 1.6rem; line-height: 1; color: var(--red); }
 .corner.tl { left: 34px; top: 30px; } .corner.tr { right: 34px; top: 30px; }
