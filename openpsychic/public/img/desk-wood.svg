@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1000" viewBox="0 0 760 1000">
+  <!-- The desk top: five walnut planks of uneven width, each with its own grain, butt joints and a
+       couple of knots. Tiles vertically and horizontally; the planks line up across tiles. -->
+  <defs>
+    <!-- Long grain: fine across, stretched along the plank. -->
+    <filter id="g1" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.11 0.004" numOctaves="4" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .07  0 0 0 0 .04  0 0 0 0 .02  2.7 0 0 0 -1.05"/></filter>
+    <filter id="g2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.09 0.005" numOctaves="4" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .07  0 0 0 0 .04  0 0 0 0 .02  2.7 0 0 0 -1.05"/></filter>
+    <filter id="g3" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.13 0.0035" numOctaves="4" seed="27" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .07  0 0 0 0 .04  0 0 0 0 .02  2.7 0 0 0 -1.05"/></filter>
+    <!-- Figure: the soft lighter flames that give walnut its warmth. -->
+    <filter id="fig" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.018 0.0025" numOctaves="3" seed="8" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .62  0 0 0 0 .40  0 0 0 0 .22  1.5 0 0 0 -.68"/></filter>
+    <!-- Pores: tiny dark flecks along the grain. -->
+    <filter id="pores" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.9 0.06" numOctaves="1" seed="5" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3 0 0 0 1.25"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <clipPath id="p1"><rect x="0" width="150" height="1000"/></clipPath>
+    <clipPath id="p2"><rect x="150" width="118" height="1000"/></clipPath>
+    <clipPath id="p3"><rect x="268" width="170" height="1000"/></clipPath>
+    <clipPath id="p4"><rect x="438" width="132" height="1000"/></clipPath>
+    <clipPath id="p5"><rect x="570" width="190" height="1000"/></clipPath>
+    <radialGradient id="knot"><stop offset="0" stop-color="#0d0603"/><stop offset=".45" stop-color="#22130a"/><stop offset="1" stop-color="#22130a" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <!-- Plank tones -->
+  <rect x="0" width="150" height="1000" fill="#3b271a"/>
+  <rect x="150" width="118" height="1000" fill="#332218"/>
+  <rect x="268" width="170" height="1000" fill="#412a1c"/>
+  <rect x="438" width="132" height="1000" fill="#2f1f16"/>
+  <rect x="570" width="190" height="1000" fill="#3a2619"/>
+
+  <!-- Figure and grain, a different grain in each plank -->
+  <rect width="760" height="1000" filter="url(#fig)" opacity=".5"/>
+  <g clip-path="url(#p1)"><rect width="760" height="1000" filter="url(#g1)"/></g>
+  <g clip-path="url(#p2)"><rect width="760" height="1000" filter="url(#g2)" transform="translate(0 310)"/><rect width="760" height="1000" filter="url(#g2)" transform="translate(0 -690)"/></g>
+  <g clip-path="url(#p3)"><rect width="760" height="1000" filter="url(#g3)"/></g>
+  <g clip-path="url(#p4)"><rect width="760" height="1000" filter="url(#g1)" transform="translate(-300 520)"/><rect width="760" height="1000" filter="url(#g1)" transform="translate(-300 -480)"/></g>
+  <g clip-path="url(#p5)"><rect width="760" height="1000" filter="url(#g2)" transform="translate(-200 0)"/></g>
+  <rect width="760" height="1000" filter="url(#pores)" opacity=".18"/>
+
+  <!-- Butt joints, staggered, each with a slight change of tone past it -->
+  <g fill="#000">
+    
+    <rect x="150" y="640" width="118" height="360" opacity=".07"/>
+    
+    <rect x="570" y="0" width="190" height="250" opacity=".08"/>
+  </g>
+  <g stroke-width="2">
+    <path d="M150 640H268M438 860H570M570 250H760" stroke="#0e0804" stroke-opacity=".8"/>
+    <path d="M150 642H268M438 862H570M570 252H760" stroke="#c08a5a" stroke-opacity=".12" stroke-width="1"/>
+  </g>
+
+  <!-- Seams between planks: a dark gap with a worn highlight on one edge -->
+  <g>
+    <path d="M150 0V1000M268 0V1000M438 0V1000M570 0V1000M760 0V1000" stroke="#0b0603" stroke-width="2.6"/>
+    <path d="M152 0V1000M270 0V1000M440 0V1000M572 0V1000M2 0V1000" stroke="#d29c66" stroke-opacity=".1" stroke-width="1"/>
+  </g>
+
+  <!-- Knots, with the grain drawn round them -->
+  <g filter="url(#soft)">
+    <ellipse cx="352" cy="520" rx="11" ry="26" fill="url(#knot)"/>
+    <path d="M336 470c-8 30-8 70 0 102M368 470c8 30 8 70 0 102M328 452c-12 40-12 96 0 136M376 452c12 40 12 96 0 136" fill="none" stroke="#120a05" stroke-opacity=".45" stroke-width="1.4"/>
+    <ellipse cx="96" cy="820" rx="7" ry="16" fill="url(#knot)"/>
+    <path d="M86 790c-6 18-6 42 0 62M106 790c6 18 6 42 0 62" fill="none" stroke="#120a05" stroke-opacity=".4" stroke-width="1.2"/>
+    <ellipse cx="660" cy="120" rx="8" ry="19" fill="url(#knot)" opacity=".8"/>
+  </g>
+
+  <!-- A varnish sheen that runs with the grain -->
+  <rect width="760" height="1000" fill="#ffd9a8" opacity=".025"/>
+</svg>

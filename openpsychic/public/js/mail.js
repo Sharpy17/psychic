@@ -48,6 +48,118 @@
     return wrap;
   }
 
+  // The other side of the newspaper page: columns of grey type, a headline, a halftone photo and an
+  // ad, drawn once at the sheet's size so every folded panel shows its own part of one page.
+  function backPrint(w, h) {
+    let seed = 1907;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const m = Math.max(10, w * 0.035), cols = w > 560 ? 4 : w > 320 ? 3 : 2, gap = Math.max(8, w * 0.022);
+    const cw = (w - 2 * m - gap * (cols - 1)) / cols;
+    const lh = 6.2, bar = 2.1;
+    const r = (x, y, ww, hh, o = 1) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, ww).toFixed(1)}" height="${hh}" opacity="${o.toFixed(2)}"/>`;
+    let out = '';
+    // The masthead rules and a two-line headline across the first columns.
+    out += r(m, m, w - 2 * m, 1.2) + r(m, m + 3, w - 2 * m, 0.6);
+    const span = Math.min(cols, 2), hw = cw * span + gap * (span - 1);
+    out += r(m + hw * 0.04, m + 10, hw * 0.92, 6.5, 0.8) + r(m + hw * 0.14, m + 21, hw * 0.72, 6.5, 0.8);
+    const top = m + 38;
+    let photo = Math.floor(rnd() * cols), ad = (photo + 1 + Math.floor(rnd() * (cols - 1))) % cols;
+    for (let c = 0; c < cols; c++) {
+      const x = m + c * (cw + gap);
+      let y = c < span ? top : m + 10;
+      if (c > 0) out += r(x - gap / 2, m + 8, 0.5, h - 2 * m - 8, 0.6);
+      let photoAt = c === photo ? h * (0.25 + rnd() * 0.3) : -1, adAt = c === ad ? h * (0.45 + rnd() * 0.25) : -1;
+      while (y < h - m - lh) {
+        if (photoAt >= 0 && y >= photoAt) {
+          const ph = Math.min(cw * 0.8, h - m - y - 14);
+          if (ph > 30) out += `<rect x="${x}" y="${y}" width="${cw}" height="${ph}" fill="url(#ht)" mask="url(#face)"/>` + r(x, y + ph + 3, cw * 0.7, 1.6, 0.8);
+          y += ph + 12; photoAt = -1; continue;
+        }
+        if (adAt >= 0 && y >= adAt) {
+          const ah = Math.min(cw * 0.75, h - m - y - 4);
+          if (ah > 34) {
+            const cx = x + cw / 2, cy = y + ah * 0.42, s = Math.min(cw, ah) * 0.16;
+            const star = [...Array(10)].map((_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, rr = i % 2 ? s * 0.45 : s; return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`; }).join(' ');
+            out += `<rect x="${x + 1}" y="${y + 1}" width="${cw - 2}" height="${ah - 2}" fill="none" stroke-width="1.6"/><rect x="${x + 4}" y="${y + 4}" width="${cw - 8}" height="${ah - 8}" fill="none" stroke-width="0.6"/><polygon points="${star}"/>`
+              + r(x + cw * 0.2, cy + s + 6, cw * 0.6, 4, 0.85) + r(x + cw * 0.3, cy + s + 14, cw * 0.4, 2, 0.7);
+          }
+          y += ah + 10; adAt = -1; continue;
+        }
+        if (rnd() < 0.12) { out += r(x + cw * 0.15, y + 2, cw * 0.7, 4.2, 0.85); y += lh * 1.7; }
+        const lines = 4 + Math.floor(rnd() * 10);
+        for (let i = 0; i < lines && y < h - m - lh; i++, y += lh) {
+          // Set word by word, so a line reads as type rather than a bar.
+          const last = i === lines - 1, end = x + (last ? cw * (0.25 + rnd() * 0.6) : cw);
+          let wx = x + (i === 0 ? 6 : 0);
+          while (wx < end - 3) {
+            const ww = Math.min(end - wx, 4 + rnd() * 16);
+            out += r(wx, y, ww, bar, 0.55 + rnd() * 0.45);
+            wx += ww + 2.2;
+          }
+        }
+        y += lh * 0.5;
+      }
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>`
+      + '<pattern id="ht" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="1.6" cy="1.6" r="1.25" fill="#2a241c"/></pattern>'
+      + '<radialGradient id="g" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></radialGradient>'
+      + '<mask id="face" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#g)"/><ellipse cx=".5" cy=".42" rx=".2" ry=".24" fill="#000" opacity=".55"/><ellipse cx=".5" cy="1" rx=".38" ry=".32" fill="#fff" opacity=".6"/></mask>'
+      + `</defs><g fill="#2a241c" stroke="#2a241c" stroke-width="0" opacity="0.42">${out}</g></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  // The desk under the lamp: a green blotter that frames the paper, and the things a contest desk keeps.
+  function deskScene(blotter) {
+    const motes = [...Array(16)].map(() => {
+      const s = (1 + Math.random() * 2.2).toFixed(1);
+      return `<i style="left:${(28 + Math.random() * 44).toFixed(1)}%;top:${(14 + Math.random() * 58).toFixed(1)}%;width:${s}px;height:${s}px;`
+        + `--dx:${(Math.random() * 60 - 30).toFixed(0)}px;--dy:${(Math.random() * 50 - 34).toFixed(0)}px;`
+        + `animation-duration:${(9 + Math.random() * 9).toFixed(1)}s;animation-delay:${(-Math.random() * 12).toFixed(1)}s"></i>`;
+    }).join('');
+    const corner = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M0 0H80L0 80Z" fill="#5a3019"/><path d="M0 0H80L0 80Z" fill="url(#leather)"/><path d="M6 72 72 6" stroke="#e8c690" stroke-opacity=".45" stroke-width="1.3" stroke-dasharray="3 3"/><path d="M0 80 80 0" stroke="#2a1309" stroke-width="2"/></svg>';
+    const stampSheet = (rot, l, t) => `<span class="loose-stamp" style="left:${l};top:${t};transform:rotate(${rot}deg)"><b>★</b>Big Top<small>2¢</small></span>`;
+    return `
+      <div class="desk-view">
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+          <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a5a30" stop-opacity=".55"/><stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient>
+        </defs></svg>
+        <div class="blotter" style="left:${blotter.x}px;top:${blotter.y}px;width:${blotter.w}px;height:${blotter.h}px">
+          <svg class="blotter-ink" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M40 60c20-14 30 10 46-2s20-18 34-4 22 4 30-8M60 78c14-8 26 6 40-2" />
+            <path d="M250 220c-18 10-30-6-44 4s-22 12-36 2-18-6-28 4M270 236c-12 6-26-4-38 2" />
+            <path d="M300 70c-10 8-22-2-30 6s-16 4-24-2" />
+            <ellipse cx="320" cy="250" rx="9" ry="6" class="blot"/><ellipse cx="86" cy="230" rx="5" ry="3.5" class="blot"/>
+          </svg>
+          <i class="blotter-corner tl">${corner}</i><i class="blotter-corner tr">${corner}</i>
+          <i class="blotter-corner br">${corner}</i><i class="blotter-corner bl">${corner}</i>
+        </div>
+        <i class="desk-ring"></i>
+        <div class="desk-prop ink-pad"><svg viewBox="0 0 160 120" aria-hidden="true">
+          <rect x="4" y="10" width="112" height="78" rx="9" fill="#6d6a63" stroke="#1b1b1b" stroke-width="2"/>
+          <rect x="10" y="16" width="100" height="66" rx="6" fill="#8e8a80"/>
+          <rect x="15" y="21" width="90" height="56" rx="4" fill="#2b0d0b"/>
+          <rect x="15" y="21" width="90" height="56" rx="4" fill="url(#padsheen)"/>
+          <defs><linearGradient id="padsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3261e" stop-opacity=".55"/><stop offset=".5" stop-color="#b3261e" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+          <radialGradient id="knob" cx="38%" cy="34%"><stop offset="0" stop-color="#c58a52"/><stop offset=".7" stop-color="#7a4422"/><stop offset="1" stop-color="#4b2711"/></radialGradient></defs>
+          <rect x="96" y="46" width="58" height="40" rx="3" fill="#5b3a1f" stroke="#1b1b1b" stroke-width="1.6" transform="rotate(-14 125 66)"/>
+          <circle cx="125" cy="66" r="17" fill="url(#knob)" stroke="#1b1b1b" stroke-width="1.6"/>
+          <circle cx="125" cy="66" r="10" fill="none" stroke="#3a1d0b" stroke-opacity=".5"/>
+          <circle cx="120" cy="61" r="3.5" fill="#ffe2b8" opacity=".35"/>
+        </svg></div>
+        <div class="desk-prop twine"><svg viewBox="0 0 150 150" aria-hidden="true">
+          <defs><pattern id="wind" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="10" height="10" fill="#efe4c8"/><rect width="4.5" height="10" fill="#b3261e"/></pattern>
+          <radialGradient id="spool" cx="40%" cy="36%"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+          <path d="M98 108c24 22 10 40-20 36s-50-6-66 10" fill="none" stroke="#b3261e" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>
+          <circle cx="70" cy="68" r="52" fill="url(#wind)" stroke="#1b1b1b" stroke-width="2"/>
+          <circle cx="70" cy="68" r="52" fill="url(#spool)"/>
+          <circle cx="70" cy="68" r="15" fill="#a7774a" stroke="#1b1b1b" stroke-width="1.6"/><circle cx="70" cy="68" r="6" fill="#2a1a0e"/>
+        </svg></div>
+        ${stampSheet(-12, '5%', '12%')}${stampSheet(9, '9.5%', '19%')}
+      </div>
+      <i class="desk-light"></i>
+      <div class="motes" aria-hidden="true">${motes}</div>`;
+  }
+
   // A small drawing of one clue's board, with your mark if you've made it.
   function thumb(m, current) {
     const mark = m ? `<g transform="translate(${m.x} ${m.y}) scale(3.2)">${YOU_MARK}</g>` : ''; // The board's own mark, scaled up.
@@ -66,22 +178,29 @@
     const room = make('div', 'mailroom', document.body);
     room.setAttribute('role', 'group');
     room.setAttribute('aria-label', 'Your entry is being mailed');
-    const desk = make('div', 'mail-desk', room);
-    const shadow = make('div', 'mail-shadow', room);
-    const stage = make('div', 'mail-stage', room);
+    // The camera holds everything that sits on the desk, so it can lean in over it like someone seated there.
+    const camera = make('div', 'mail-camera', room);
+    const desk = make('div', 'mail-desk', camera);
+    const shadow = make('div', 'mail-shadow', camera);
+    const stage = make('div', 'mail-stage', camera);
     const caption = make('p', 'mailroom-caption', room);
     const skipBtn = make('button', 'btn mailroom-skip', room, 'Skip to the reply');
     skipBtn.type = 'button';
     skipBtn.focus({ preventScroll: true });
 
-    const animate = (el, frames, duration, options) =>
-      el.animate(frames, { duration: skipped ? 0 : duration, easing: EASE, fill: 'forwards', ...options }).finished.catch(() => {});
-    const pause = ms => skipped ? Promise.resolve() : new Promise(r => timers.push(setTimeout(r, ms)));
+    // The pace of the whole sequence. Every duration below is written at full length and scaled
+    // by PACE: the WAAPI moves, the pauses, the sound timers, and GSAP's clock.
+    const PACE = 0.66;
+    const animate = (el, frames, duration, options = {}) =>
+      el.animate(frames, { easing: EASE, fill: 'forwards', ...options, duration: skipped ? 0 : duration * PACE, delay: (options.delay || 0) * PACE }).finished.catch(() => {});
+    const after = (ms, fn) => timers.push(setTimeout(fn, ms * PACE));
+    const pause = ms => skipped ? Promise.resolve() : new Promise(r => after(ms, r));
 
     // GSAP gives the physical moves their weight: springy settles, wobbles, and curved flight paths.
     // Skipping jumps straight past them; finish() kills whatever is still running.
     const G = window.gsap;
     if (G && window.MotionPathPlugin) G.registerPlugin(window.MotionPathPlugin);
+    G?.globalTimeline.timeScale(1 / PACE); // only the mail room uses GSAP; finish() puts it back
     const tween = (el, vars) => (G && !skipped ? G.to(el, vars).then(() => {}) : Promise.resolve());
     const set = (el, vars) => G?.set(el, vars);
 
@@ -100,10 +219,13 @@
       caption.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: Math.min(520, 40 * text.length), easing: `steps(${text.length}, end)` });
     }
 
+    const live = []; // timelines that drive proxies rather than elements, killed on finish
     function finish() {
       if (finished) return;
       finished = true;
       timers.forEach(clearTimeout);
+      G?.globalTimeline.timeScale(1);
+      live.forEach(t => t.kill());
       G?.killTweensOf(room.querySelectorAll('*'));
       slot.querySelector('.cut-path')?.remove();
       slot.classList.add('is-cut');
@@ -126,53 +248,95 @@
     place(root, 0, 0, W, H);
     root.style.visibility = 'hidden';
 
-    function panel(parent, x, y, w, h, left, top, axis, origin) {
+    const BACK = backPrint(Math.round(W), Math.round(H));
+
+    // One printed front and newspaper reverse, showing the sheet's rect (fx, fy, fw, fh).
+    function faces(parent, fx, fy, fw, fh, axis) {
+      const front = make('div', 'fold-face fold-front', parent);
+      const copy = copyOfForm(W, coupon);
+      copy.style.left = -fx + 'px';
+      copy.style.top = -fy + 'px';
+      front.appendChild(copy);
+      const frontShade = make('i', 'fold-shade', front);
+      const back = make('div', 'fold-face fold-back', parent);
+      back.style.transform = axis === 'y' ? 'rotateY(180deg)' : 'rotateX(180deg)';
+      // Seen from behind, the sheet is mirrored along the fold's axis.
+      const print = make('i', 'fold-print', back);
+      const px = axis === 'y' ? W - fx - fw : fx, py = axis === 'y' ? fy : H - fy - fh;
+      Object.assign(print.style, { left: -px + 'px', top: -py + 'px', width: W + 'px', height: H + 'px', backgroundImage: BACK });
+      const sheen = make('i', 'fold-sheen', back);
+      const backShade = make('i', 'fold-shade', back);
+      return { front, back, light: [frontShade, backShade, sheen] };
+    }
+
+    // A panel of the sheet on its hinge. A bending panel is split in two along the fold: the half by
+    // the hinge, and the free half ("tip"), which turns on its own line so the paper can curl.
+    // bend says where the hinge is: 'start' (left or top) or 'end' (right or bottom).
+    function panel(parent, x, y, w, h, left, top, axis, origin, bend) {
       const p = make('div', 'fold-panel', parent);
       place(p, left, top, w, h);
       if (origin) p.style.transformOrigin = origin;
-      const front = make('div', 'fold-face fold-front', p);
-      const copy = copyOfForm(W, coupon);
-      copy.style.left = -x + 'px';
-      copy.style.top = -y + 'px';
-      front.appendChild(copy);
-      const frontShade = make('i', 'fold-shade', front);
-      const back = make('div', 'fold-face fold-back', p);
-      back.style.transform = axis === 'y' ? 'rotateY(180deg)' : 'rotateX(180deg)';
-      const backShade = make('i', 'fold-shade', back);
-      return { el: p, front, back, shades: [frontShade, backShade] };
+      const segs = [];
+      let tip = null;
+      if (!bend) segs.push(faces(p, x, y, w, h, axis));
+      else {
+        const across = axis === 'y', half = across ? w / 2 : h / 2, first = bend === 'start';
+        const rect = near => across
+          ? { l: near === first ? 0 : half, t: 0, w: half, h }
+          : { l: 0, t: near === first ? 0 : half, w, h: half };
+        for (const near of [true, false]) {
+          const r = rect(near);
+          const s = make('div', 'fold-seg', p);
+          place(s, r.l, r.t, r.w, r.h);
+          segs.push(faces(s, x + r.l, y + r.t, r.w, r.h, axis));
+          if (!near) {
+            tip = s;
+            s.style.transformOrigin = across ? (first ? '0 50%' : '100% 50%') : (first ? '50% 0' : '50% 100%');
+          }
+        }
+      }
+      // The ink layer sits on the reverse, just above it, so a signature travels with the paper.
+      const ink = make('div', 'fold-ink', p);
+      ink.style.transform = `${axis === 'y' ? 'rotateY' : 'rotateX'}(180deg) translateZ(0.5px)`;
+      return {
+        el: p, tip, ink, segs,
+        fronts: segs.map(s => s.front), backs: segs.map(s => s.back),
+        frontShades: segs.map(s => s.light[0]), backShades: segs.map(s => s.light[1]),
+      };
     }
 
     // Wide forms fold in half twice. Tall forms get the classic letter fold in three.
-    // Each fold: what turns (axis, direction, how high it lands), which shades light it,
-    // and which faces it comes to rest on. Those faces are hidden as it lands, so the print
-    // underneath can never flicker through the fold. topFace is the blank side left on top.
+    // Each fold: what turns (axis, direction, how high it lands, and the panel whose faces it
+    // lights), which faces it casts a shadow on, and which faces it comes to rest on. Those are
+    // hidden once it has settled, so the print underneath can never flicker through the fold.
+    // topFace is where the signature goes: the reverse left on top.
     let folds, boxes, topFace;
-    const turn = (el, axis, sign, z) => ({ el, axis, sign, z });
+    const turn = (el, axis, sign, z, part) => ({ el, axis, sign, z, part });
     if (wide) {
       const qw = W / 2, qh = H / 2;
       const tl = panel(root, 0, 0, qw, qh, 0, 0, 'x');
-      const tr = panel(root, qw, 0, qw, qh, qw, 0, 'y', '0 50%');
+      const tr = panel(root, qw, 0, qw, qh, qw, 0, 'y', '0 50%', 'start');
       const hinge = make('div', 'fold-hinge', root);
       place(hinge, 0, qh, W, qh);
       hinge.style.transformOrigin = '50% 0';
       const bl = panel(hinge, 0, qh, qw, qh, 0, 0, 'x');
-      const br = panel(hinge, qw, qh, qw, qh, qw, 0, 'y', '0 50%');
+      const br = panel(hinge, qw, qh, qw, qh, qw, 0, 'y', '0 50%', 'start');
       folds = [
-        { moving: [turn(tr.el, 'Y', -1, 2), turn(br.el, 'Y', -1, 2)], lit: [tr.shades, br.shades], cast: [tl.shades[0], bl.shades[0]], cover: [tl.front, bl.front] },
-        { moving: [turn(hinge, 'X', 1, 6)], lit: [bl.shades], cast: [tr.shades[1]], cover: [tr.back] },
+        { moving: [turn(tr.el, 'Y', -1, 2, tr), turn(br.el, 'Y', -1, 2, br)], cast: [...tl.frontShades, ...bl.frontShades], cover: [...tl.fronts, ...bl.fronts] },
+        { moving: [turn(hinge, 'X', 1, 6, bl)], cast: tr.backShades, cover: tr.backs },
       ];
-      topFace = bl.back;
+      topFace = bl.ink;
       boxes = [{ x: 0, y: 0, w: W, h: H }, { x: 0, y: 0, w: qw, h: H }, { x: 0, y: 0, w: qw, h: qh }];
     } else {
       const third = H / 3;
-      const top = panel(root, 0, 0, W, third, 0, 0, 'x', '50% 100%');
+      const top = panel(root, 0, 0, W, third, 0, 0, 'x', '50% 100%', 'end');
       const mid = panel(root, 0, third, W, third, 0, third, 'x');
-      const bot = panel(root, 0, third * 2, W, third, 0, third * 2, 'x', '50% 0');
+      const bot = panel(root, 0, third * 2, W, third, 0, third * 2, 'x', '50% 0', 'start');
       folds = [
-        { moving: [turn(bot.el, 'X', 1, 2)], lit: [bot.shades], cast: [mid.shades[0]], cover: [mid.front] },
-        { moving: [turn(top.el, 'X', -1, 6)], lit: [top.shades], cast: [bot.shades[1]], cover: [bot.back] },
+        { moving: [turn(bot.el, 'X', 1, 2, bot)], cast: mid.frontShades, cover: mid.fronts },
+        { moving: [turn(top.el, 'X', -1, 6, top)], cast: bot.backShades, cover: bot.backs },
       ];
-      topFace = top.back;
+      topFace = top.ink;
       boxes = [{ x: 0, y: 0, w: W, h: H }, { x: 0, y: 0, w: W, h: third * 2 }, { x: 0, y: third, w: W, h: third }];
     }
 
@@ -184,6 +348,14 @@
     });
 
     const foldScale = Math.min(1, (innerWidth * 0.8) / W, (innerHeight * 0.56) / H);
+
+    // The blotter frames the paper where it lands, with a margin of green all round.
+    const bw = Math.min(innerWidth * 0.96, W * foldScale + Math.min(150, innerWidth * 0.12));
+    const bh = Math.min(innerHeight * 0.9, H * foldScale + Math.min(130, innerHeight * 0.16));
+    desk.innerHTML = deskScene({ x: Math.round(midX - bw / 2), y: Math.round(midY - bh / 2), w: Math.round(bw), h: Math.round(bh) });
+    // How far the camera leans over the desk, from the moment the paper lands until the reply opens.
+    const TILT = 13;
+    const lean = (to, duration) => tween(camera, { rotationX: to, duration, ease: 'power2.inOut', transformOrigin: `50% ${midY}px` });
 
     /* ---- The envelope ---- */
 
@@ -219,7 +391,8 @@
     function mailbox() {
       const stripes = [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${17 + i * 17}" y="58" width="17" height="190" fill="${i % 2 ? '#e9e0c8' : '#b3261e'}"/>`).join('');
       const scallops = [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${17 + i * 17} 58a8.5 9 0 0 0 17 0z" fill="${i % 2 ? '#e9e0c8' : '#b3261e'}" stroke="#1b1b1b" stroke-width="1.4"/>`).join('');
-      const box = make('div', 'mailbox', room, `<svg viewBox="0 0 170 300" aria-hidden="true">
+      // On the desk, behind the stage, so the envelope being stamped stays in front of it.
+      const box = make('div', 'mailbox', null, `<svg viewBox="0 0 170 300" aria-hidden="true">
         <path d="M85 4v22" stroke="#1b1b1b" stroke-width="3"/><path class="mb-pennant" d="M85 5l26 8-26 8z" fill="#b3261e" stroke="#1b1b1b" stroke-width="1.4"/>
         ${stripes}
         <path d="M17 58C20 36 56 24 85 24s65 12 68 34z" fill="#b3261e" stroke="#1b1b1b" stroke-width="2"/>
@@ -235,43 +408,69 @@
         <text x="85" y="175" text-anchor="middle" font-family="'Special Elite', monospace" font-size="6.5" fill="#1b1b1b">CONTEST ENTRIES</text>
         <path d="M30 248v44M140 248v44" stroke="#1b1b1b" stroke-width="9"/><path d="M14 294h142" stroke="#1b1b1b" stroke-width="4"/>
       </svg>`);
+      camera.insertBefore(box, stage);
       place(box, boxX, boxY, boxW, boxH);
       return box;
     }
 
-    /* ---- One fold: quick and smooth, lit as it turns ---- */
+    /* ---- One fold: picked up by the edge, carried over in a curl, laid down and settled ---- */
 
-    const FOLD = 0.44; // seconds per fold
+    const LIFT = 0.15, FOLD = 0.56, LAND = 0.24; // seconds
+    const deg = Math.PI / 180;
     async function foldOnce(fold, prev, next) {
-      paperSound(0.22, 0.2);
+      const cover = () => fold.cover.forEach(face => { face.style.visibility = 'hidden'; });
+      // Pose every moving panel at angle a (degrees turned) with its free half curled by b more.
+      const pose = (m, a, b, lift) => {
+        m.el.style.transform = `translateZ(${m.z + lift}px) rotate${m.axis}(${m.sign * a}deg)`;
+        if (m.part.tip) m.part.tip.style.transform = `rotate${m.axis}(${m.sign * b}deg)`;
+        // Light from the lamp: the print dims as it turns away, the reverse is dark edge-on and
+        // brightens as it faces up; a sheen runs over the curl while it faces the lamp.
+        m.part.segs.forEach((s, i) => {
+          const t = a + (i ? b : 0);
+          const [front, back, sheen] = s.light;
+          front.style.opacity = (0.5 * Math.min(1, t / 95)).toFixed(3);
+          back.style.opacity = (0.5 * Math.max(0, Math.min(1, (180 - t) / 80))).toFixed(3);
+          sheen.style.opacity = (0.55 * Math.max(0, Math.sin((t - 95) * 2 * deg))).toFixed(3);
+        });
+      };
       if (!G || skipped) {
-        fold.moving.forEach(({ el, axis, sign, z }) => { el.style.transform = `translateZ(${z}px) rotate${axis}(${sign * 180}deg)`; });
+        fold.moving.forEach(m => pose(m, 180, 0, 0));
         fold.cover.forEach(face => { face.style.visibility = 'hidden'; });
+        fold.cast.forEach(s => { s.style.opacity = 0; });
         root.style.transform = poseFor(next, foldScale, midX, midY);
         return finished;
       }
-      let covered = false;
-      const cover = () => { if (!covered) { covered = true; fold.cover.forEach(face => { face.style.visibility = 'hidden'; }); } };
-      const turns = fold.moving.map(({ el, axis, sign, z }) => {
-        const origin = el.style.transformOrigin || '50% 50%';
-        // It lifts as it turns and lands flat; the faces it lands on go once it is nearly down.
-        G.timeline().to(el, { z: z + 22, duration: FOLD / 2, ease: 'sine.out', transformOrigin: origin }).to(el, { z, duration: FOLD / 2, ease: 'sine.in' });
-        return G.to(el, {
-          [axis === 'Y' ? 'rotationY' : 'rotationX']: sign * 180, duration: FOLD, ease: 'power2.inOut', transformOrigin: origin,
-          onUpdate() { if (this.progress() > 0.88) cover(); },
-        }).then(cover);
-      });
-      // Light: the printed side dims as it turns away; the blank side starts in shadow and brightens as it lands.
-      fold.lit.forEach(([front, back]) => {
-        G.fromTo(front, { opacity: 0 }, { opacity: 0.38, duration: FOLD / 2, ease: 'power1.in' });
-        G.fromTo(back, { opacity: 0.42 }, { opacity: 0, duration: FOLD / 2, delay: FOLD / 2, ease: 'power2.out' });
-      });
-      // The turning panel casts a shadow on the half it is about to cover.
-      fold.cast.forEach(shade => G.timeline().fromTo(shade, { opacity: 0 }, { opacity: 0.24, duration: FOLD * 0.7, ease: 'power1.in' }).to(shade, { opacity: 0, duration: FOLD * 0.3 }));
-      animate(shadow, [shadowFor(prev, foldScale, midX, midY), shadowFor(next, foldScale, midX, midY)], FOLD * 1000, { easing: 'cubic-bezier(.2, .7, .3, 1)' });
-      await Promise.all([...turns, animate(root, [{ transform: poseFor(prev, foldScale, midX, midY) }, { transform: poseFor(next, foldScale, midX, midY) }], FOLD * 1000)]);
+      const st = { a: 0, b: 0, lift: 0 };
+      const draw = () => {
+        fold.moving.forEach(m => pose(m, st.a, Math.min(st.b, 180 - st.a), st.lift));
+        // The turning panel's shadow falls on the half it is about to cover, darkest just before it lands.
+        const p = st.a / 180, cast = 0.34 * Math.pow(p, 1.4) * Math.max(0, 1 - p) * 3.2;
+        fold.cast.forEach(s => { s.style.opacity = cast.toFixed(3); });
+      };
+      const tl = G.timeline({ onUpdate: draw });
+      live.push(tl);
+      // The free edge comes up first, the curl leads across, lies down tip first and flattens to the crease.
+      tl.to(st, { a: 7, b: 26, lift: 6, duration: LIFT, ease: 'power2.out' })
+        .add(() => paperSound(0.26, 0.2))
+        .to(st, { a: 180, duration: FOLD, ease: 'power2.inOut' })
+        .to(st, { keyframes: [{ b: 44, duration: FOLD * 0.35, ease: 'sine.out' }, { b: 0, duration: FOLD * 0.55, ease: 'sine.inOut' }] }, LIFT)
+        .to(st, { keyframes: [{ lift: 44, duration: FOLD * 0.5, ease: 'sine.out' }, { lift: 0, duration: FOLD * 0.5, ease: 'sine.in' }] }, LIFT)
+        // It lands on a cushion of air: a small bounce, then the fold is pressed flat.
+        .add(() => paperSound(0.05, 0.12))
+        .to(st, { keyframes: [{ a: 173, lift: 3, duration: LAND * 0.35, ease: 'power1.out' }, { a: 180, lift: 0, duration: LAND * 0.65, ease: 'power2.in' }] });
+      animate(shadow, [shadowFor(prev, foldScale, midX, midY), shadowFor(next, foldScale, midX, midY)], FOLD * 1000, { delay: LIFT * 1000, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+      animate(root, [{ transform: poseFor(prev, foldScale, midX, midY) }, { transform: poseFor(next, foldScale, midX, midY) }], FOLD * 1000, { delay: LIFT * 1000 });
+      await tl.then(() => {});
       if (finished) return true;
-      await pause(30);
+      cover();
+      fold.cast.forEach(s => { s.style.opacity = 0; });
+      // A thumb runs along the new crease: the packet presses down and the fold edge catches the light.
+      paperSound(0.12, 0.1);
+      await animate(root, [
+        { transform: poseFor(next, foldScale, midX, midY) },
+        { transform: poseFor(next, foldScale * 0.988, midX, midY + 1), offset: 0.4 },
+        { transform: poseFor(next, foldScale, midX, midY) },
+      ], 200, { easing: 'ease-out' });
       return finished;
     }
 
@@ -314,7 +513,7 @@
           </g>
         </g>
         <g class="pen" opacity="0"><g transform="rotate(26) scale(${(h * 0.9) / 115})">${PEN}</g></g>`;
-      room.appendChild(over);
+      camera.appendChild(over); // in the camera, so the pen leans with the desk
       const [sig, under] = over.querySelectorAll('.sig, .sig-under');
       const pen = over.querySelector('.pen');
       const lens = [sig.getTotalLength(), under.getTotalLength()];
@@ -343,10 +542,10 @@
       await G.to(pos, { x: start.x, y: start.y, duration: 0.2, ease: 'power2.out', onStart: () => pen.setAttribute('opacity', '1'), onUpdate: () => place(pos) }).then(() => {});
       if (finished) return true;
       blip(2600, 0.015, 'square', 0.03);
-      timers.push(setTimeout(() => blip(2100, 0.015, 'square', 0.03), 60));
+      after(60, () => blip(2100, 0.015, 'square', 0.03));
       const write = (path, len, duration, ease) => {
         const prog = { t: 0 };
-        for (let i = 0; i < Math.round(duration / 0.07) && !skipped; i++) timers.push(setTimeout(() => paperSound(0.05, 0.05), i * 70));
+        for (let i = 0; i < Math.round(duration / 0.07) && !skipped; i++) after(i * 70, () => paperSound(0.05, 0.05));
         return G.to(prog, {
           t: 1, duration, ease,
           onUpdate: () => { path.style.strokeDashoffset = len * (1 - prog.t); place(at(path, len * prog.t)); },
@@ -384,7 +583,7 @@
       const blades = cut.querySelector('.cut-blades');
       blades.style.offsetPath = `path("M0 0H${W}V${H}H0Z")`;
       const SNIP = 1100;
-      for (let i = 0; i < 7 && !skipped; i++) timers.push(setTimeout(() => paperSound(0.05, 0.16), i * (SNIP / 7)));
+      for (let i = 0; i < 7 && !skipped; i++) after(i * (SNIP / 7), () => paperSound(0.05, 0.16));
       animate(cut.querySelector('.cut-slit path'), [{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], SNIP, { easing: 'linear' });
       await animate(blades, [{ offsetDistance: '0%' }, { offsetDistance: '100%' }], SNIP, { easing: 'linear' });
       if (finished) return;
@@ -402,6 +601,7 @@
       animate(desk, [{ opacity: 0 }, { opacity: 1 }], 600, { delay: 160, easing: 'ease-in-out' });
       const spot = poseFor(boxes[0], foldScale, midX, midY);
       animate(shadow, [{ opacity: 0, ...shadowFor(boxes[0], 1, rect.left + W / 2, rect.top + H / 2) }, { opacity: 1, ...shadowFor(boxes[0], foldScale, midX, midY) }], 720);
+      after(260, () => lean(TILT, 0.9));
       await animate(root, [
         { transform: at },
         { transform: `translate(${rect.left - 6}px, ${rect.top - 14}px) rotate(-1.2deg) scale(1.015)`, offset: 0.25 },
@@ -427,18 +627,20 @@
       outgoing.flap.style.transform = flapOpen;
       shadow.style.transition = 'none';
       const hold = midY - envH * 0.82, inside = midY + envH * 0.04;
+      // Depth: the folded layers reach about 6.5px up (z isn't scaled), so a 1px lift keeps the
+      // whole packet, signature included, between the envelope's back (0) and its pocket (8px).
       animate(shadow, [{ opacity: 1 }, { opacity: 0 }], 300);
       animate(root, [
         { transform: poseFor(packet, foldScale, midX, midY) },
-        { transform: poseFor(packet, packetScale, midX, hold, 'translateZ(2px)') },
+        { transform: poseFor(packet, packetScale, midX, hold, 'translateZ(1px)') },
       ], 480);
       set(outgoing.env, { y: innerHeight * 0.75, rotation: -5 });
       await tween(outgoing.env, { y: 0, rotation: 0, duration: 0.55, ease: 'back.out(1.1)' });
       if (finished) return;
       paperSound(0.14, 0.2);
       await animate(root, [
-        { transform: poseFor(packet, packetScale, midX, hold, 'translateZ(2px)') },
-        { transform: poseFor(packet, packetScale, midX, inside, 'translateZ(2px)') },
+        { transform: poseFor(packet, packetScale, midX, hold, 'translateZ(1px)') },
+        { transform: poseFor(packet, packetScale, midX, inside, 'translateZ(1px)') },
       ], 420);
       if (finished) return;
       await pause(40);
@@ -489,7 +691,7 @@
       const flat = outgoing.addressSide.cloneNode(true);
       flat.classList.add('env-flat');
       place(flat, midX - envW / 2, midY - envH / 2, envW, envH);
-      room.appendChild(flat);
+      camera.appendChild(flat);
       outgoing.env.remove();
       await boxIn;
       if (finished) return;
@@ -526,7 +728,7 @@
       say('');
       const card = make('p', 'day-card', stage);
       card.style.top = midY - 40 + 'px';
-      for (const day of ['Day one.', 'Day two.', 'Day three.', 'The mail truck turns the corner.']) {
+      for (const day of ['Day one.', 'Day three.', 'The mail truck turns the corner.']) {
         card.textContent = day;
         await animate(card, [
           { transform: 'translateX(-50%) rotateX(-90deg)', opacity: 0 },

@@ -7,7 +7,7 @@
 // the ad on the front page.
 (() => {
   const PLAYER = 'pp-daily-player';
-  const HISTORY = 'pp-daily-history';
+  const HISTORY = 'pp-daily-history-2'; // -2: the list restarted at poll No. 1 on 2026-11-16.
   const SHARE_HASH = '#poll'; // The link in "Copy my result".
   const LIVE_MS = 20_000; // How often an open paper asks where the dot is now.
   const TIER_MARK = { Bullseye: '🎯', Close: '🟢', Warm: '🟡', Edge: '🟠', Miss: '⚪' };
@@ -52,7 +52,7 @@
   const sealCta = byId('daily-seal-cta');
   if (!paper || !card) return;
 
-  let board = null, boardSvg = null, crowdDot = null, thenDot = null, youLabel = null;
+  let board = null, boardSvg = null, crowdDot = null, thenDot = null, youLabel = null, cloud = null;
   let puzzle = null, result = null, mailing = false;
   let nextAt = 0, clockTimer = null;
 
@@ -97,6 +97,8 @@
       boardSvg.querySelector('.marker').before(g);
       return g;
     };
+    // The crowd itself: every dot the red one is the middle of, under everything else.
+    cloud = group('crowd-cloud', '');
     thenDot = group('then-dot', '<circle class="then-ring" r="3.2"/>');
     crowdDot = group('crowd-dot', '<circle class="crowd-glow" r="6"/><circle class="crowd-pip" r="2.4"/><text class="crowd-label" y="-4.4" text-anchor="middle">Crowd</text>');
   }
@@ -136,11 +138,19 @@
     byId('dp-ticker').textContent = `Today’s name: ${p.text}. The crowd’s dot stays sealed in the editor’s safe until you mail your guess.`;
     byId('daily-fine').textContent = 'One entry per reader per day. Void where prohibited by geese.';
     for (const side of SIDES) byId('daily-' + side).textContent = p.board[side];
+    byId('daily-key').innerHTML = markKey([
+      ['you', 'Your mark: your guess'],
+      ['crowd', 'The crowd’s dot: the middle of everyone’s guesses (shown once you’ve mailed)'],
+      ['cloud', 'The crowd: every guess the dot is the middle of'],
+      ['then', 'Where the crowd’s dot stood when you mailed'],
+    ]);
     boardSvg.setAttribute('aria-label', `Poll ${p.day}: where would most people put ${p.text}? Top is ${p.board.top}, bottom is ${p.board.bottom}, left is ${p.board.left}, right is ${p.board.right}. Arrow keys move your mark, Enter mails it.`);
     for (const id of ['daily-clue', 'daily-board-wrap', 'daily-hint', 'daily-foot']) show(id, true);
     show('daily-result', false);
     crowdDot.classList.remove('show');
     thenDot.classList.remove('show');
+    cloud.classList.remove('show');
+    cloud.textContent = '';
     board.update({ marker: { x: 50, y: 50 }, target: null, interactive: true, revealed: false });
     sideLabel({ x: 50, y: 50 });
     card.setAttribute('aria-busy', 'false');
@@ -168,7 +178,7 @@
   const readers = (n) => `${number(n)} ${n === 1 ? 'reader has' : 'readers have'}`;
 
   function crowdLine(r) {
-    const first = r.crowd.count < 2 ? 'You’re the first reader today, so the dot only had the editor’s guess to go on. ' : '';
+    const first = r.crowd.count < 2 ? 'You’re the first reader today, so the dot only had the editor’s panel to go on. ' : '';
     if (!r.since) return `${first}Your guess pulled the dot a little your way. Nobody has guessed since: watch it move as others mail theirs.`;
     // Only the guesses after yours count as the dot moving; your own pull isn't news.
     const was = Math.hypot(r.you.x - r.after.x, r.you.y - r.after.y);
@@ -188,8 +198,21 @@
     ].join('\n');
   }
 
+  // The crowd's dots, inked in one after another the first time; a live update just redraws them.
+  function drawCloud(dots) {
+    const first = !cloud.classList.contains('show');
+    const pips = dots.map((p, i) => {
+      const b = toBoard(p);
+      const delay = first ? ` style="animation-delay:${Math.min(i * 45, 900)}ms"` : '';
+      return `<circle class="cloud-pip${first ? ' ink-in' : ''}" cx="${b.x}" cy="${b.y}" r="1.25"${delay}/>`;
+    });
+    cloud.innerHTML = pips.join('');
+    cloud.classList.add('show');
+  }
+
   // The words that change as the dot moves: kept apart so a live update rewrites only them.
   function drawLive(r) {
+    drawCloud(r.cloud ?? []);
     placeDot(crowdDot, r.crowd, r.you);
     crowdDot.classList.add('show');
     const moved = Math.hypot(r.crowd.x - r.then.x, r.crowd.y - r.then.y) > 1;
@@ -258,11 +281,16 @@
       : 'Nobody guessed, so the dot never left the editor’s spot.';
     recapEl.innerHTML = `
       <span class="recap-kicker">Yesterday’s poll · No. ${number(y.day)}</span>
-      ${svg}
+      <div class="recap-figure">${svg}${markKey([
+        ['start', 'Where the dot started'],
+        ['road', 'The road it travelled'],
+        ['crowd', 'Where it finished'],
+        y.you && ['you', 'Your guess'],
+      ])}</div>
       <div>
         <h3>Where did people put ${esc(y.text)}?</h3>
         <p>${crowd}</p>${mine}
-        <p class="recap-labels">Left: ${esc(y.board.left)} · Right: ${esc(y.board.right)}. The hollow dot is where it started, the dotted road is its journey, the red dot is where it finished${y.you ? ', and the ringed ink dot is your guess' : ''}.</p>
+        <p class="recap-labels">Left: ${esc(y.board.left)} · Right: ${esc(y.board.right)}.</p>
       </div>`;
     recapEl.hidden = false;
   }

@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test server/*.test.js"
+    "test": "node --test server/*.test.js",
+    "pick": "node tools/start-picker/server.mjs"
   },
   "dependencies": {
     "socket.io": "4.8.1"

@@ -35,10 +35,15 @@
   --f-type: "Special Elite", "Courier New", monospace;
 
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --wood:
-    radial-gradient(ellipse 70% 55% at 38% 30%, #ffcf8a1f, transparent 70%),
-    repeating-linear-gradient(91deg, #0000 0 17px, #0000001a 17px 18px, #0000 18px 43px, #ffffff0a 43px 45px, #0000 45px 71px),
-    repeating-linear-gradient(89.4deg, #3b281b 0 130px, #33231a 130px 250px, #3f2b1d 250px 390px, #2f2017 390px 470px),
+  /* The bare walnut planks (img/desk-wood.svg tiles). */
+  --wood: url("../img/desk-wood.svg") 0 0 / 760px 1000px, #34241a;
+  /* The whole desk, as the page, the intro and the mail room show it: the lamp's warm pool,
+     edges falling off into the dark, years of wear (laid once, never tiled), then the planks. */
+  --desk:
+    radial-gradient(ellipse 58% 52% at 42% 36%, #ffcf8a26, transparent 70%),
+    radial-gradient(ellipse 80% 78% at 50% 45%, transparent 38%, #07040280 70%, #030201eb 100%),
+    url("../img/desk-wear.svg") center / cover no-repeat,
+    url("../img/desk-wood.svg") 0 0 / 760px 1000px,
     #34241a;
   color-scheme: light;
 }
@@ -50,7 +55,7 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   color: var(--text);
-  background: var(--wood);
+  background: var(--desk);
   background-attachment: fixed;
   font: 17px/1.55 var(--f-body);
 }
@@ -348,6 +353,27 @@ footer a:hover { color: var(--red); }
 
 .modal { border: 2px solid var(--text); box-shadow: 8px 8px 0 #1b1b1b55; background: var(--panel); }
 .modal h2 { font-family: var(--f-head); font-weight: 900; }
+.modal .publisher { letter-spacing: 0.02em; }
+.contact-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 4px 0 16px; }
+.contact-list dt { font-variant: small-caps; font-weight: 700; color: var(--muted); }
+.contact-list dd { margin: 0; overflow-wrap: anywhere; }
+.contact-list a { text-decoration: underline; text-underline-offset: 2px; }
+.contact-list a:hover { color: var(--red); }
+.contact-soon { font-style: italic; margin-bottom: 16px; }
+.privacy-list { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 6px; color: var(--muted); }
+
+/* Site footer: brand, two link columns, then the fine print */
+footer.site-footer { display: block; border-top: 3px double var(--text); padding-block: 22px 34px; }
+.footer-cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 20px 32px; }
+.footer-brand { display: grid; gap: 6px; align-content: start; }
+.footer-name { font-family: var(--f-head); font-weight: 900; font-size: 1.35rem; color: var(--text); }
+footer.site-footer nav { display: grid; gap: 6px; align-content: start; }
+footer.site-footer nav .sc { color: var(--text); border-bottom: 1px solid currentColor; padding-bottom: 4px; margin-bottom: 2px; }
+.footer-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-top: 20px; padding-top: 12px; border-top: 1px solid #1b1b1b33; }
+@media (max-width: 680px) {
+  .footer-cols { grid-template-columns: 1fr 1fr; }
+  .footer-brand { grid-column: 1 / -1; }
+}
 input { border: 2px solid var(--text); background: #fff; }
 .room-code { color: var(--text); font-family: var(--f-type); }
 .toast { font-family: var(--f-type); font-weight: 400; }

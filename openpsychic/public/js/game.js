@@ -57,6 +57,8 @@
       if (session) socket.emit('room:resume', session, (res) => { if (!res.ok) leaveToFront(); });
     });
     socket.on('disconnect', () => setOffline(true));
+    // The server had to close this room (an error on its side): back to the front page, with a word why.
+    socket.on('room:closed', () => { toast('Something went wrong and this room had to close. Start a new one.'); setTimeout(() => leaveToFront(true), 2600); });
     return socket;
   }
 

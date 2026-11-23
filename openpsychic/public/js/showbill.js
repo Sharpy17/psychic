@@ -167,40 +167,76 @@
       const w = box.clientWidth, h = box.clientHeight, inset = innerWidth < 680 ? 13 : 19;
       const iw = w - inset * 2, ih = h - inset * 2, per = 2 * (iw + ih);
       const n = Math.max(24, Math.round(per / 24));
+      // The wave repeats every 40 bulbs; neighbouring pairs share a step, so 20 layers carry it.
       let html = '';
+      const waves = Array.from({ length: 20 }, () => '');
       for (let i = 0; i < n; i++) {
         let d = (i / n) * per, x, y;
         if (d < iw) { x = d; y = 0; }
         else if ((d -= iw) < ih) { x = iw; y = d; }
         else if ((d -= ih) < iw) { x = iw - d; y = ih; }
         else { d -= iw; x = 0; y = ih - d; }
-        html += `<i class="bulb" style="left:${(x + inset).toFixed(1)}px;top:${(y + inset).toFixed(1)}px;--i:${i}"></i>`;
+        const at = `left:${(x + inset).toFixed(1)}px;top:${(y + inset).toFixed(1)}px`;
+        html += `<i class="bulb" style="${at}"></i>`;
+        waves[Math.floor((i % 40) / 2)] += `<i style="${at}"></i>`;
       }
-      box.innerHTML = html;
+      box.innerHTML = html + waves.map((w, k) => `<div class="bulb-wave" style="--i:${k}">${w}</div>`).join('');
     };
     layout();
     return layout;
   }
 
   // Spotlight: drifts in a slow figure-eight, and eases toward the pointer while it's over the bill.
+  // Only the spot's transform changes each frame (sizes are cached, so no layout is read either).
   function spotlight() {
-    const bill = $('playbill');
-    if (!bill || still.matches) return;
-    let tx = 0.5, ty = 0.42, x = 0.5, y = 0.42, over = false, visible = true;
+    const bill = $('playbill'), spot = bill?.querySelector('.spot');
+    if (!spot || still.matches) return;
+    let tx = 0.5, ty = 0.42, x = 0.5, y = 0.42, over = false, visible = false, running = false;
+    let W = bill.offsetWidth, H = bill.offsetHeight;
+    const modalRoot = $('modal-root');
+    new ResizeObserver(() => { W = bill.offsetWidth; H = bill.offsetHeight; }).observe(bill);
     bill.addEventListener('pointermove', e => {
       const r = bill.getBoundingClientRect();
       tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top) / r.height; over = true;
     });
     bill.addEventListener('pointerleave', () => { over = false; });
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) requestAnimationFrame(frame); }).observe(bill);
+    const start = () => { if (!running && visible) { running = true; requestAnimationFrame(frame); } };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(bill);
+    document.addEventListener('intro:done', start);
     function frame(now) {
-      if (!visible) return;
+      // Rest while off screen, and while the intro or a pop-up is over the page.
+      const root = document.documentElement;
+      if (root.classList.contains('lite')) { spot.style.transform = ''; running = false; return; }
+      if (!visible || root.classList.contains('intro-on')) { running = false; return; }
+      if (modalRoot?.firstElementChild) { requestAnimationFrame(frame); return; }
       if (!over) { const t = now / 1000; tx = 0.5 + Math.sin(t * 0.31) * 0.22; ty = 0.42 + Math.sin(t * 0.62) * 0.12; }
       x += (tx - x) * 0.06; y += (ty - y) * 0.06;
-      bill.style.setProperty('--mx', (x * 100).toFixed(2) + '%');
-      bill.style.setProperty('--my', (y * 100).toFixed(2) + '%');
+      spot.style.transform = `translate3d(${((x - 0.5) * W).toFixed(1)}px, ${((y - 0.42) * H).toFixed(1)}px, 0)`;
       requestAnimationFrame(frame);
     }
+  }
+
+  // Page 2's links come back here as ?open=duel (or free, teams, create, join, about, contact,
+  // privacy): open that box, and drop the parameter so a refresh lands on the plain front page.
+  function openFromPageTwo() {
+    const params = new URLSearchParams(location.search);
+    const what = params.get('open');
+    if (!what || typeof createModal !== 'function') return;
+    params.delete('open');
+    const rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    const boxes = {
+      duel: () => createModal('duel'), free: () => createModal('free'), teams: () => createModal('teams'),
+      create: () => createModal(), join: () => joinModal(),
+      about: aboutModal, contact: contactModal, privacy: privacyModal,
+    };
+    if (Object.hasOwn(boxes, what)) boxes[what]();
+  }
+
+  // Looping decorations pause while their part of the page is off screen (see .offscreen in style.css).
+  function restOffscreen() {
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('offscreen', !e.isIntersecting)));
+    document.querySelectorAll('#playbill, .board-wrap').forEach(el => io.observe(el));
   }
 
   // Tickets lean toward the pointer, and sink a little while pressed.
@@ -227,6 +263,8 @@
     stub();
     tilt();
     spotlight();
+    restOffscreen();
+    openFromPageTwo();
     const relayBulbs = bulbs();
     (document.fonts?.ready || Promise.resolve()).then(() => {
       const relayArcs = [...document.querySelectorAll('[data-arc]')].map(arc);

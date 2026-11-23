@@ -459,7 +459,7 @@
   function resize() {
     vw = stage.clientWidth; // not innerWidth: the page keeps a gutter for its scrollbar
     vh = stage.clientHeight;
-    dpr = Math.min(1.5, devicePixelRatio || 1); // ~860 textured triangles a frame: fewer pixels keep it smooth
+    dpr = Math.min(root.classList.contains('lite') ? 1 : 1.5, devicePixelRatio || 1); // ~860 textured triangles a frame: fewer pixels keep it smooth
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     filmCanvas.width = vw;
@@ -772,6 +772,9 @@
     }
     // Tiny dot pattern renders as stripes; outlines are skipped.
     doc.querySelector('.sheet').style.backgroundImage = 'radial-gradient(ellipse at 50% 40%, #0000, #9c7a4a26 95%)';
+    // The playbill's spotlight is a moved disc (the `translate` property is not supported): draw it at rest.
+    const spot = doc.querySelector('.spot');
+    if (spot) spot.style.cssText = 'inset:0;left:0;top:0;width:auto;aspect-ratio:auto;translate:none;transform:none;background:radial-gradient(circle min(34vw, 380px) at 50% 42%, #fff8e2e6, #fff8e200 72%)';
     window.PP.patchClone?.(doc); // each variant can patch its own details
   }
 

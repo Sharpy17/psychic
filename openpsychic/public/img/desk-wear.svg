@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Years of use, laid once over the whole desk (never tiled): rings left by mugs, old ink,
+       scratches in the varnish. Kept to the edges, where the paper doesn't cover it. -->
+  <defs>
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/><feGaussianBlur stdDeviation=".7"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+
+  <!-- Mug rings -->
+  <g fill="none" filter="url(#rough)">
+    <circle cx="150" cy="820" r="62" stroke="#140a04" stroke-opacity=".38" stroke-width="5"/>
+    <circle cx="150" cy="820" r="58" stroke="#140a04" stroke-opacity=".14" stroke-width="3"/>
+    <path d="M232 760a64 64 0 0 1 22 70" stroke="#140a04" stroke-opacity=".3" stroke-width="4"/>
+    <circle cx="1475" cy="140" r="52" stroke="#140a04" stroke-opacity=".22" stroke-width="4"/>
+  </g>
+
+  <!-- An old ink spill, soaked into the grain, and a few drops -->
+  <g fill="#070b16" filter="url(#rough)">
+    <path d="M1450 820c26-18 70-12 84 14s-8 52-40 56-30 22-58 12-36-38-20-56 18-8 34-26z" opacity=".42"/>
+    <circle cx="1405" cy="770" r="7" opacity=".38"/><circle cx="1552" cy="790" r="4" opacity=".35"/><circle cx="1388" cy="900" r="5" opacity=".32"/>
+  </g>
+
+  <!-- A scorch where a cigar was set down -->
+  <ellipse cx="70" cy="190" rx="34" ry="12" fill="#0a0503" opacity=".35" filter="url(#blur)" transform="rotate(-24 70 190)"/>
+
+  <!-- Scratches in the varnish: pale, thin, at all angles -->
+  <g fill="none" stroke="#f3cf9e" stroke-linecap="round">
+    <path d="M60 420l140-22M90 436l70-10M1380 420l160 60M1420 450l60 22M240 940l120-60M1300 960l90-40M30 600l40 90M1540 560l-30 110M520 40l180 18M1000 30l120-14M600 980l140-8" stroke-opacity=".09" stroke-width="1.1"/>
+    <path d="M110 300c40 10 70 6 110-6M1500 300c-30 30-40 60-36 90M300 70l60 40" stroke-opacity=".06" stroke-width="2"/>
+  </g>
+  <!-- Their shadows, a hair below -->
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-opacity=".12" stroke-width="1">
+    <path d="M60 422l140-22M1380 422l160 60M240 942l120-60M520 42l180 18M1000 32l120-14"/>
+  </g>
+</svg>

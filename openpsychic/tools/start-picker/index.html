@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start-Dot Picker</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  :root {
+    --bg: #f3eee2;
+    --paper: #fbf8f0;
+    --ink: #1b1b1b;
+    --muted: #6a645c;
+    --rule: #cfc6b4;
+    --grid: #e3dccd;
+    --red: #b3261e;
+    --done: #2f6b3a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Old Standard TT', Georgia, serif;
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 20px;
+    border-bottom: 3px double var(--ink);
+  }
+  h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 1.6rem; letter-spacing: 0.01em; }
+  .progress { font-family: 'Special Elite', monospace; color: var(--muted); }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; cursor: pointer;
+    border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink);
+    padding: 6px 14px; border-radius: 3px;
+  }
+  button:hover:not(:disabled) { background: #fff; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: var(--ink); color: var(--paper); }
+  button.primary:hover:not(:disabled) { background: #000; }
+  .status { font-family: 'Special Elite', monospace; font-size: 0.9rem; min-width: 12ch; }
+  .status.bad { color: var(--red); }
+  .status.good { color: var(--done); }
+
+  main { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; }
+  .filters { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+  .filters button { padding: 3px 10px; font-size: 0.85rem; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  li button {
+    width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--grid); border-radius: 0;
+    background: transparent; padding: 7px 12px;
+    display: grid; grid-template-columns: 2.2em 1fr auto; gap: 2px 8px; align-items: baseline;
+  }
+  li button:hover { background: var(--paper); }
+  li button[aria-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--red); }
+  .num { font-family: 'Special Elite', monospace; color: var(--muted); font-size: 0.85rem; }
+  .name { font-weight: 700; }
+  .mark { font-family: 'Special Elite', monospace; font-size: 0.8rem; color: var(--muted); }
+  .mark.picked { color: var(--done); }
+  .mark.changed { color: var(--red); }
+  .sub { grid-column: 2 / 4; color: var(--muted); font-size: 0.85rem; font-style: italic; }
+
+  section.stage { display: flex; flex-direction: column; align-items: center; padding: 18px 20px; gap: 12px; min-height: 0; overflow: auto; }
+  .title { text-align: center; }
+  .title h2 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; }
+  .title p { margin: 2px 0 0; color: var(--muted); font-style: italic; }
+  .board-wrap { width: min(100%, 80vh, 780px); }
+  svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+  svg.editable { cursor: crosshair; }
+  .lbl { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 15px; fill: var(--ink); }
+  .note { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 60ch; }
+  .note.locked { color: var(--red); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .coords { font-family: 'Special Elite', monospace; font-size: 1.1rem; min-width: 14ch; text-align: center; }
+  kbd { font-family: 'Special Elite', monospace; border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; background: var(--paper); }
+
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 38vh 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--rule); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Start-Dot Picker</h1>
+  <span class="progress" id="progress"></span>
+  <span class="spacer"></span>
+  <span class="status" id="status"></span>
+  <button class="primary" id="save" disabled>Save</button>
+</header>
+<main>
+  <aside>
+    <div class="filters" role="group" aria-label="Show">
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="todo" aria-pressed="false">No dots</button>
+      <button data-filter="changed" aria-pressed="false">Unsaved</button>
+    </div>
+    <ol id="list"></ol>
+  </aside>
+  <section class="stage">
+    <div class="title"><h2 id="itemName"></h2><p id="itemSub"></p></div>
+    <div class="board-wrap"><svg id="board" viewBox="-110 -40 420 280" aria-label="Board"></svg></div>
+    <div class="row">
+      <button id="prev">&larr; Previous</button>
+      <span class="coords" id="coords"></span>
+      <button id="next">Next &rarr;</button>
+    </div>
+    <div class="row">
+      <button id="clear">Remove all dots</button>
+      <button id="revert">Undo changes to this item</button>
+    </div>
+    <p class="note" id="note"></p>
+    <p class="note">Click empty board to add a dot (up to 10), drag a dot to move it, double-click or right-click a dot to remove it. The red ring is the crowd: the middle of all the dots, where the poll starts. <kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&rarr;</kbd><kbd>&darr;</kbd> move the whole crowd by 5 (with <kbd>Shift</kbd>, by 1). <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.</p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const DAY_MS = 86400000;
+const MAX_DOTS = 10;
+
+let data;              // From the server: items, cards, launchDate, today.
+let saved = {};        // text -> [{x,y}...], as in the file ([] = no seeds).
+let edits = {};        // text -> [{x,y}...], not yet saved.
+let current = 0;
+let filter = 'all';
+
+const dotsOf = (item) => (Object.hasOwn(edits, item.text) ? edits[item.text] : saved[item.text]);
+const isChanged = (item) => Object.hasOwn(edits, item.text);
+// Seeds only count from an item's first showing; once that day has begun they're fixed.
+const dayOf = (i) => i + 1;
+const isLocked = (i) => dayOf(i) <= data.today;
+const dateOf = (i) => new Date(Date.parse(`${data.launchDate}T00:00:00Z`) + i * DAY_MS)
+  .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const median = (v) => { const s = v.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const crowdOf = (dots) => (dots.length ? { x: median(dots.map((d) => d.x)), y: median(dots.map((d) => d.y)) } : { x: 0, y: 0 });
+const fmt = (p) => `(${Math.round(p.x)}, ${Math.round(p.y)})`;
+const clamp = (v) => Math.max(-100, Math.min(100, Math.round(v)));
+
+/* The list ---------------------------------------------------------------- */
+
+const boardName = (item) => {
+  const c = data.cards[item.card];
+  return `${c.top}/${c.bottom}, ${c.left}/${c.right}`;
+};
+
+function renderList() {
+  const list = $('list');
+  list.textContent = '';
+  data.items.forEach((item, i) => {
+    const dots = dotsOf(item);
+    const show = filter === 'all'
+      || (filter === 'todo' && !isLocked(i) && !dots.length)
+      || (filter === 'changed' && isChanged(item));
+    if (!show) return;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    if (i === current) b.setAttribute('aria-current', 'true');
+    const n = dots.length;
+    const markText = isLocked(i) ? 'running' : isChanged(item) ? 'unsaved' : n ? `${n} dots` : '—';
+    const markClass = isLocked(i) ? '' : isChanged(item) ? 'changed' : n ? 'picked' : '';
+    b.innerHTML = `<span class="num">${dayOf(i)}</span><span class="name"></span><span class="mark ${markClass}">${markText}</span><span class="sub"></span>`;
+    b.querySelector('.name').textContent = item.text;
+    b.querySelector('.sub').textContent = `${dateOf(i)} · ${boardName(item)}`;
+    b.addEventListener('click', () => select(i));
+    li.append(b);
+    list.append(li);
+  });
+  list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+
+  const open = data.items.filter((_, i) => !isLocked(i));
+  const picked = open.filter((it) => dotsOf(it).length).length;
+  $('progress').textContent = `${picked} of ${open.length} upcoming polls have dots`;
+  const n = Object.keys(edits).length;
+  $('save').disabled = n === 0;
+  $('save').textContent = n ? `Save ${n} change${n > 1 ? 's' : ''}` : 'Save';
+}
+
+/* The board --------------------------------------------------------------- */
+
+// Chart units -100..100 (y up) map onto a 200x200 square at the SVG origin.
+const toSvg = (p) => ({ x: p.x + 100, y: 100 - p.y });
+
+function el(name, attrs, parent) {
+  const n = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  parent?.append(n);
+  return n;
+}
+
+function renderBoard() {
+  const item = data.items[current];
+  const card = data.cards[item.card];
+  const locked = isLocked(current);
+  const dots = dotsOf(item);
+  const svg = $('board');
+  svg.textContent = '';
+  svg.classList.toggle('editable', !locked);
+
+  el('rect', { x: 0, y: 0, width: 200, height: 200, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 1.2 }, svg);
+  for (let v = 20; v < 200; v += 20) {
+    const mid = v === 100;
+    const style = { stroke: mid ? 'var(--ink)' : 'var(--grid)', 'stroke-width': mid ? 0.8 : 0.5 };
+    el('line', { x1: v, y1: 0, x2: v, y2: 200, ...style }, svg);
+    el('line', { x1: 0, y1: v, x2: 200, y2: v, ...style }, svg);
+  }
+  const label = (text, x, y, anchor, baseline) => {
+    const t = el('text', { x, y, class: 'lbl', 'text-anchor': anchor, 'dominant-baseline': baseline }, svg);
+    t.textContent = text;
+  };
+  label(card.top, 100, -10, 'middle', 'auto');
+  label(card.bottom, 100, 212, 'middle', 'hanging');
+  label(card.left, -8, 100, 'end', 'middle');
+  label(card.right, 208, 100, 'start', 'middle');
+
+  dots.forEach((d) => {
+    const p = toSvg(d);
+    el('circle', { cx: p.x, cy: p.y, r: 3.6, fill: 'var(--ink)', opacity: 0.75, stroke: 'var(--paper)', 'stroke-width': 1 }, svg);
+  });
+  const c = toSvg(crowdOf(dots));
+  el('circle', { cx: c.x, cy: c.y, r: 9, fill: 'var(--red)', opacity: 0.15, 'pointer-events': 'none' }, svg);
+  el('circle', { cx: c.x, cy: c.y, r: 5, fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.6, 'pointer-events': 'none',
+    ...(dots.length ? {} : { 'stroke-dasharray': '2 2' }) }, svg);
+
+  $('itemName').textContent = item.text;
+  $('itemSub').textContent = `Poll No. ${dayOf(current)} · ${dateOf(current)} · board “${item.card}”`;
+  $('coords').textContent = dots.length ? `${dots.length} dots · crowd at ${fmt(crowdOf(dots))}` : 'No dots · starts at (0, 0)';
+  $('note').className = locked ? 'note locked' : 'note';
+  $('note').textContent = locked
+    ? 'Already running (today or earlier), so its dots are fixed. When the list comes round again it starts where its dot finished.'
+    : dots.length ? '' : 'No dots yet: this poll would start from a single dot in the centre.';
+  $('clear').disabled = locked || !dots.length;
+  $('revert').disabled = locked || !isChanged(item);
+  $('prev').disabled = current === 0;
+  $('next').disabled = current === data.items.length - 1;
+}
+
+function setDots(dots) {
+  if (isLocked(current)) return;
+  const item = data.items[current];
+  if (JSON.stringify(dots) === JSON.stringify(saved[item.text])) delete edits[item.text];
+  else edits[item.text] = dots;
+  renderBoard();
+  renderList();
+}
+
+function pointFromEvent(e) {
+  const svg = $('board');
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return { x: clamp(q.x - 100), y: clamp(100 - q.y) };
+}
+
+// The dot under the pointer (within a few units), or -1.
+function dotAt(p) {
+  let best = -1, bestD = 6;
+  dotsOf(data.items[current]).forEach((d, k) => {
+    const g = Math.hypot(d.x - p.x, d.y - p.y);
+    if (g < bestD) { best = k; bestD = g; }
+  });
+  return best;
+}
+
+let dragging = -1;
+const board = $('board');
+board.addEventListener('pointerdown', (e) => {
+  if (isLocked(current) || e.button !== 0) return;
+  const p = pointFromEvent(e);
+  let k = dotAt(p);
+  if (k < 0) {
+    const dots = dotsOf(data.items[current]).slice();
+    if (dots.length >= MAX_DOTS) { status(`Up to ${MAX_DOTS} dots per poll.`, 'bad'); return; }
+    dots.push(p);
+    k = dots.length - 1;
+    setDots(dots);
+  }
+  dragging = k;
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener('pointermove', (e) => {
+  if (dragging < 0) return;
+  const dots = dotsOf(data.items[current]).slice();
+  dots[dragging] = pointFromEvent(e);
+  setDots(dots);
+});
+const stopDrag = () => { dragging = -1; };
+board.addEventListener('pointerup', stopDrag);
+board.addEventListener('pointercancel', stopDrag);
+function removeAt(e) {
+  if (isLocked(current)) return;
+  const k = dotAt(pointFromEvent(e));
+  if (k < 0) return;
+  e.preventDefault();
+  const dots = dotsOf(data.items[current]).slice();
+  dots.splice(k, 1);
+  setDots(dots);
+}
+board.addEventListener('dblclick', removeAt);
+board.addEventListener('contextmenu', removeAt);
+
+/* Controls ---------------------------------------------------------------- */
+
+function select(i) {
+  current = Math.max(0, Math.min(data.items.length - 1, i));
+  renderBoard();
+  renderList();
+}
+
+$('prev').addEventListener('click', () => select(current - 1));
+$('next').addEventListener('click', () => select(current + 1));
+$('clear').addEventListener('click', () => setDots([]));
+$('revert').addEventListener('click', () => { delete edits[data.items[current].text]; renderBoard(); renderList(); });
+document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  renderList();
+}));
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+  const k = e.key;
+  if (k === 'n' || k === 'N') return select(current + 1);
+  if (k === 'p' || k === 'P') return select(current - 1);
+  const step = e.shiftKey ? 1 : 5;
+  const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+  if (!moves[k] || isLocked(current)) return;
+  e.preventDefault();
+  const [dx, dy] = moves[k];
+  setDots(dotsOf(data.items[current]).map((d) => ({ x: clamp(d.x + dx), y: clamp(d.y + dy) })));
+});
+
+window.addEventListener('beforeunload', (e) => { if (Object.keys(edits).length) e.preventDefault(); });
+
+function status(text, kind = '') {
+  $('status').textContent = text;
+  $('status').className = `status ${kind}`;
+}
+
+async function save() {
+  if (!Object.keys(edits).length) return;
+  $('save').disabled = true;
+  status('Saving…');
+  try {
+    const res = await fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seeds: edits }),
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error);
+    Object.assign(saved, edits);
+    edits = {};
+    status('Saved to daily-items.json', 'good');
+  } catch (err) {
+    status(`Not saved: ${err.message}`, 'bad');
+  }
+  renderBoard();
+  renderList();
+}
+$('save').addEventListener('click', save);
+
+async function load() {
+  try {
+    data = await (await fetch('/api/items')).json();
+  } catch {
+    status('Could not reach the picker server.', 'bad');
+    return;
+  }
+  for (const item of data.items) saved[item.text] = (item.seeds ?? (item.start ? [item.start] : [])).map((p) => ({ x: p.x, y: p.y }));
+  const firstOpen = data.items.findIndex((_, i) => !isLocked(i));
+  select(firstOpen >= 0 ? firstOpen : 0);
+}
+load();
+</script>
+</body>
+</html>

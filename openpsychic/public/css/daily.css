@@ -144,7 +144,6 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
   .dp-how .cols3 article, .dp-how .cols3 article + article { padding: 0; border: 0; }
 }
 @container dp (max-width: 520px) { .dp-sheet .topline .links { display: none; } }
-.dp-how .daily-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 28px auto 0; padding-top: 16px; border-top: 1px solid #1b1b1b55; max-width: 760px; }
 .dp-sheet footer { border-top: 3px double var(--line); }
 
 /* The entry form: the board on the left and the words on the right, like the contest entry. */
@@ -154,14 +153,15 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
 .daily-card .board:not(:focus-visible) { outline: 0; }
 .daily-card .q, .daily-card .rings { display: none; }
 #daily-retry { display: block; margin: 10px auto 0; }
-/* Narrow insert: the chart, then the words under it, centred. */
+/* Narrow insert: the question, then the chart, then the rest under it, centred. The question comes
+   first (as in the game) so nobody on a phone meets an empty board before knowing what to place. */
 .dp-front .coupon { display: block; max-width: 520px; margin-inline: auto; padding: 22px 18px 18px; }
 .dp-front .coupon h2 { font-size: clamp(1.25rem, 3.4cqi, 1.6rem); }
 .dp-front .coupon h2, .dp-front .coupon .sub, .dp-front .coupon .hint, .dp-front .coupon .coupon-fine,
 .dp-front .coupon .demo-clue, .dp-front .coupon .daily-result { text-align: center; }
 .dp-front .coupon .demo-clue { font-size: clamp(1.5rem, 4.4cqi, 2rem); margin-top: 6px; }
 .dp-front .coupon .daily-result .demo-foot, .dp-front .coupon .daily-result .entry-row, .dp-front .coupon .dp-verdict { justify-content: center; }
-.dp-front .coupon .board-wrap { margin-bottom: 14px; }
+.dp-front .coupon .board-wrap { margin-top: 12px; margin-bottom: 14px; }
 /* Wide insert: the chart on the left, the words beside it, like the contest entry form. */
 @container dp (min-width: 680px) {
   .dp-front .coupon {
@@ -170,7 +170,8 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
     grid-template-rows: 1fr repeat(6, auto) 1fr;
     column-gap: 26px;
   }
-  .dp-front .coupon > .board-wrap { grid-column: 1; grid-row: 1 / -1; align-self: center; margin-bottom: 0; }
+  .dp-front .coupon > .board-wrap { grid-column: 1; grid-row: 1 / -1; align-self: center; margin-top: 0; margin-bottom: 0; }
+  .dp-front .coupon > :not(.board-wrap):not(.scissors) { grid-column: 2; }
   .dp-front .coupon h2 { grid-row: 2; }
   .dp-front .coupon .sub { grid-row: 3; }
   .dp-front .coupon .demo-clue { grid-row: 4; }
@@ -193,7 +194,7 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
 /* Your guess is the game's mark (.you-mark, board.css), labelled "You" here because the crowd's
    red dot shares the board. Red is the answer; ink is you. */
 #daily-board svg { overflow: visible; }
-.daily-card .you-ring, .dp-recap .you-ring, .daily-key .you-ring { fill: #fffcf2; }
+.daily-card .you-ring, .dp-recap .you-ring { fill: #fffcf2; }
 .you-label { font: italic 700 4.2px var(--f-head); fill: var(--text); paint-order: stroke; stroke: #fffcf2; stroke-width: 0.9px; }
 
 /* The crowd's dot (red, labelled) and where it stood when you mailed (a dashed ring). The dot
@@ -209,12 +210,12 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
 .crowd-dot.nudge .crowd-glow { animation: crowd-nudge 0.9s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes crowd-nudge { 0% { transform: scale(1); opacity: 0.16; } 40% { transform: scale(2.2); opacity: 0.3; } 100% { transform: scale(1); opacity: 0.16; } }
 
-.daily-key { list-style: none; padding: 0; font-size: 0.92rem; }
-.daily-key li { display: flex; align-items: center; gap: 10px; }
-.daily-key svg { width: 20px; height: 20px; flex: none; overflow: visible; }
-.daily-key .key-target { fill: var(--red); opacity: 0.85; }
-.daily-key .key-crowd { fill: none; stroke: var(--needle); stroke-width: 1.2; stroke-dasharray: 1.6 1.2; }
-.daily-key .key-road { fill: none; stroke: var(--text); stroke-width: 1.1; stroke-dasharray: 0.4 1.6; stroke-linecap: round; }
+/* The crowd: one small ink dot per guess, under the red dot that is their middle. */
+.crowd-cloud { pointer-events: none; }
+.cloud-pip { fill: var(--text); opacity: 0.38; stroke: #fffcf2; stroke-width: 0.35; }
+.cloud-pip.ink-in { animation: ink-in 0.45s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes ink-in { from { opacity: 0; transform: scale(2.4); } to { opacity: 0.38; transform: scale(1); } }
+
 
 /* ===== Yesterday's poll, printed above today's: the dot's road and where it finished ===== */
 .dp-recap {
@@ -224,6 +225,8 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
 }
 .dp-recap .recap-kicker { grid-column: 1 / -1; font: 700 0.78rem/1.2 var(--f-type); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .dp-recap .recap-board { width: 100%; height: auto; display: block; }
+.dp-recap .recap-figure { min-width: 0; }
+.dp-recap .mark-key { grid-template-columns: 1fr; }
 .dp-recap h3 { font: 900 clamp(1.15rem, 3cqi, 1.45rem)/1.15 var(--f-head); margin: 0 0 6px; }
 .dp-recap p { margin: 0 0 6px; font-size: 0.98rem; }
 .dp-recap .recap-labels { font: 400 0.78rem/1.3 var(--f-type); color: var(--muted); }
@@ -273,4 +276,5 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
   .dp-verdict-stamp.thump { animation: none; }
   .crowd-dot, .then-dot { transition: none; }
   .crowd-dot.nudge .crowd-glow { animation: none; }
+  .cloud-pip.ink-in { animation: none; }
 }

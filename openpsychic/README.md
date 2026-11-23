@@ -12,11 +12,49 @@ Needs Node 20 or newer.
 ```bash
 npm install
 npm start        # http://localhost:4100
-npm test         # the game rules
+npm test         # the game rules, the rate limits and the file server
 ```
 
 Set `PORT` to use another port. To play with others on your network, share your computer's address.
-The page itself, including the sample entry on the front page, is in `public/`.
+The page itself, including the sample entry on the front page, is in `public/`. The full rules,
+scoring, the three modes and the classifieds are on Page 2 (`public/how-to-play.html`, served at
+`/how-to-play`); its Play links come back to the front page as `/?open=duel` (or `free`, `teams`,
+`create`, `join`, `about`, `contact`, `privacy`), which opens that box without the intro.
+
+### Going live
+
+- **HTTPS** comes from whatever sits in front of the server (a host such as Render or Fly.io, or a
+  reverse proxy such as Caddy or nginx). It must pass WebSocket upgrades through for `/socket.io/`.
+- **`TRUST_PROXY`** is the number of reverse proxies in front of the server: `1` for a single proxy
+  or host router, `2` when a CDN such as Cloudflare sits in front of that. The rate limits then read
+  each visitor's own address from the right-hand end of `X-Forwarded-For`, which only your proxies
+  write; the left-hand end can be forged by the visitor and is ignored. Leave it unset when the
+  server faces the internet directly. Too low and every visitor shares the proxy's address (the site
+  then stops at 40 connections); too high and addresses can be forged again. If the host sets a
+  header of its own with the visitor's address, name it in **`CLIENT_IP_HEADER`** (for example
+  `fly-client-ip` or `cf-connecting-ip`) and it is used instead.
+- **`PUBLIC_URL`** is the site's address (for example `https://psychicplane.com`). Link previews need
+  it, since chat apps want a full address for the image. Without it the address is read from each
+  request's Host header, which works but can be forged, so set it in production.
+- **`DAILY_DATA`** points the Daily Poll's saved guesses somewhere that survives a redeploy
+  (default `data/daily`). **`DAILY_TZ`** sets when the poll changes over.
+- **Ads:** the ad rails on either side of the paper are off. Add `data-ads="on"` to the `<html>` tag in
+  `public/index.html` to bring them back, once there are real ads to put in them.
+
+The server compresses files, lets browsers cache them (checking for changes each visit), and sends
+security headers on every response, all in `server/static.js`. Its Content Security Policy allows only
+this site: the fonts (`public/vendor/fonts`, latin subset from Google Fonts, SIL Open Font License)
+and html2canvas (`public/vendor/html2canvas`, MIT) are served from here, so no visitor's address goes
+to a third party. Anything loaded from elsewhere must be added to the policy first.
+**Link previews:** pasting the site into a chat shows `public/img/og-card.jpg` with a title and
+description (the tags are at the top of `public/index.html`, filled in by `server/page.js`). An
+invite link (`?room=CODE`) gets its own wording, "You're invited to room CODE". It never says whether
+the room exists, so previews can't be used to test codes. The image is drawn by `tools/og-card.html`;
+after changing it, run `node tools/render-og.mjs` (it uses your local Chrome) to redraw the image and
+the home-screen icon.
+
+Rate limits are set at the top of `server/index.js`: room codes, new rooms, socket messages, Daily
+Poll guesses and connections per address. `/health` answers with the number of open rooms.
 
 ## The three modes
 
@@ -26,7 +64,9 @@ A clue has 90 seconds and a mark has 60.
 
 **Topics:** the host picks a topic set in the lobby (Grab Bag, Everyday Things, Food & Drink, Pop
 Culture, Creatures & Nature, People & Places, or Anything Goes). Each round deals a board suited to
-the set and a topic such as "A dessert", and the psychic's clue must be one. Sets live in
+the set and a topic such as "A dessert", and the psychic's clue must be one. Grab Bag takes a
+different themed set each round, and deals the board and the topic from that same set, so the two
+always suit each other. Sets live in
 `server/cards.js`.
 
 **Nice clue:** while a clue is on the board, anyone guessing it (and the rival psychic in team games)
@@ -77,6 +117,9 @@ server/
   engine.test.js   tests for the rules and for what each player may see
   cards.js         the deck of boards
   index.js         the web server and Socket.IO rooms
+  static.js        serving public/: compression, caching and security headers
+  limits.js        rate limits
+  daily.js         the Daily Poll
 public/
   index.html       the page
   css/             base and board, page, intro, style (the contest look), game (lobby and play)
