@@ -216,6 +216,23 @@
     }
   }
 
+  // Page 2's links come back here as ?open=duel (or free, teams, create, join, about, contact,
+  // privacy): open that box, and drop the parameter so a refresh lands on the plain front page.
+  function openFromPageTwo() {
+    const params = new URLSearchParams(location.search);
+    const what = params.get('open');
+    if (!what || typeof createModal !== 'function') return;
+    params.delete('open');
+    const rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    const boxes = {
+      duel: () => createModal('duel'), free: () => createModal('free'), teams: () => createModal('teams'),
+      create: () => createModal(), join: () => joinModal(),
+      about: aboutModal, contact: contactModal, privacy: privacyModal,
+    };
+    if (Object.hasOwn(boxes, what)) boxes[what]();
+  }
+
   // Looping decorations pause while their part of the page is off screen (see .offscreen in style.css).
   function restOffscreen() {
     const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('offscreen', !e.isIntersecting)));
@@ -247,6 +264,7 @@
     tilt();
     spotlight();
     restOffscreen();
+    openFromPageTwo();
     const relayBulbs = bulbs();
     (document.fonts?.ready || Promise.resolve()).then(() => {
       const relayArcs = [...document.querySelectorAll('[data-arc]')].map(arc);

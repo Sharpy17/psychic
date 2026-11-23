@@ -16,7 +16,10 @@ npm test         # the game rules, the rate limits and the file server
 ```
 
 Set `PORT` to use another port. To play with others on your network, share your computer's address.
-The page itself, including the sample entry on the front page, is in `public/`.
+The page itself, including the sample entry on the front page, is in `public/`. The full rules,
+scoring, the three modes and the classifieds are on Page 2 (`public/how-to-play.html`, served at
+`/how-to-play`); its Play links come back to the front page as `/?open=duel` (or `free`, `teams`,
+`create`, `join`, `about`, `contact`, `privacy`), which opens that box without the intro.
 
 ### Going live
 

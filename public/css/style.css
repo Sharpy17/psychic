@@ -1297,3 +1297,39 @@ html.intro-on .tickets-slot::before { display: none; }
 .sign-overlay { position: absolute; z-index: 2; overflow: visible; pointer-events: none; }
 .sign-overlay .pen { filter: drop-shadow(3px 6px 4px #0a050299); }
 .sign-ink-on-paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* ---------- Page 2 (how-to-play.html) ---------- */
+.masthead h1 a { color: inherit; text-decoration: none; }
+.dateline a { color: inherit; text-decoration: none; }
+.dateline a:hover { color: var(--red); }
+.page-two .topline .btn { text-decoration: none; }
+#scoring { scroll-margin-top: 84px; }
+.score-table { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; max-width: 860px; margin-inline: auto; }
+.score-table table { width: 100%; border-collapse: collapse; border: 3px double var(--line); background: var(--panel); }
+.score-table th, .score-table td { padding: 8px 12px; text-align: left; vertical-align: baseline; border-bottom: 1px solid #1b1b1b33; }
+.score-table th { font: 400 0.8rem/1.3 var(--f-type); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.score-table td:nth-child(2) { font-family: var(--f-head); font-weight: 700; }
+.score-table td:last-child, .score-table th:last-child { text-align: right; font-family: var(--f-type); }
+.score-table tbody tr:first-child td { color: var(--red); }
+.fine-print { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: #2b2925; }
+@media (max-width: 680px) { .score-table { grid-template-columns: 1fr; gap: 20px; } }
+
+/* ---------- Front page: the rules in three lines, the rest on Page 2 ---------- */
+.steps { padding-block: 34px 30px; }
+.steps .sec-title { margin-bottom: 20px; }
+.steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.steps li { padding: 0 22px; text-align: center; }
+.steps li + li { border-left: 1px solid #1b1b1b55; }
+.steps .sketch { width: 80px; height: 46px; margin-bottom: 6px; }
+.steps b { display: block; font: 700 1.15rem/1.2 var(--f-head); margin-bottom: 4px; }
+.steps b .num { color: var(--red); }
+.steps p { color: #2b2925; }
+.steps-more { text-align: center; margin-top: 22px; font: 400 0.95rem var(--f-type); }
+.steps-more a { color: var(--red); }
+@media (max-width: 680px) {
+  /* On a phone each step is one row: the sketch beside its line. */
+  .steps ol { grid-template-columns: 1fr; gap: 14px; }
+  .steps li { display: grid; grid-template-columns: 64px 1fr; column-gap: 14px; align-items: center; padding: 0; text-align: left; }
+  .steps li + li { border-left: 0; border-top: 1px solid #1b1b1b33; padding-top: 14px; }
+  .steps .sketch { grid-row: span 2; width: 64px; height: 38px; margin: 0; }
+}

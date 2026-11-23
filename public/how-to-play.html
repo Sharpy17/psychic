@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="How to play The Psychic Plane: one clue, one secret spot on the board, four rounds, then the reply names the winner. Rules, scoring and the three ways to play.">
+  <title>How to Play · The Psychic Plane</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#2a1c13">
+  <link rel="canonical" href="{{ORIGIN}}/how-to-play">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Psychic Plane">
+  <meta property="og:url" content="{{ORIGIN}}/how-to-play">
+  <meta property="og:title" content="How to play The Psychic Plane">
+  <meta property="og:description" content="One clue, one secret spot on the board. Four rounds, no answers, then the reply arrives by mail and the top name wins a ticket to the circus.">
+  <meta property="og:image" content="{{ORIGIN}}/img/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Psychic Plane: a newspaper clipping headlined “Read your friends’ minds by mail”, with a red circus ticket.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+  (function () {
+  var d = document.documentElement;
+  d.classList.add('js');
+  d.dataset.motion = 'smooth';
+  d.dataset.intro = 'none';
+  try { if (sessionStorage.getItem('pp-lite')) d.classList.add('lite'); } catch (e) {}
+  // Going back to the front page: it fades in rather than replaying its opening animation.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="/"]');
+    if (a && !a.getAttribute('href').startsWith('/how-to-play')) { try { sessionStorage.setItem('pp-fade', '1'); } catch (err) {} }
+  });
+  })();
+  </script>
+  <link rel="preload" href="vendor/fonts/unifrakturmaguntia-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/old-standard-tt-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/page.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-two">
+  <div class="film" aria-hidden="true">
+    <div class="film-tint tint"></div>
+    <div class="film-vignette vignette"></div>
+    <div class="film-grain grain"></div>
+    <canvas class="film-dirt"></canvas>
+  </div>
+
+  <div class="sheet">
+    <div class="topline">
+      <span class="sc">Page 2</span>
+      <nav>
+        <span class="links"><a href="/">Front page</a><a href="/#poll">Daily Poll<sup>new</sup></a><a href="#classifieds">Classifieds</a></span>
+        <a class="btn primary" href="/?open=create">Play</a>
+      </nav>
+    </div>
+
+    <header class="masthead" id="top">
+      <div class="ear left"><b class="sc">Inside</b><span>The rules, the scoring, the three rings, and the small print.</span></div>
+      <div class="title">
+        <h1><a href="/">The Psychic Plane</a></h1>
+        <p class="motto">“All the clues that are fit to guess”</p>
+      </div>
+      <div class="ear right"><b class="sc">Page 2</b><span>Read it once. You’ll know the game in a minute.</span></div>
+    </header>
+
+    <div class="dateline sc"><span>Vol. I · No. 1 · Page 2</span><span id="today">Game Night Edition</span><span><a href="/">← Back to the front page</a></span></div>
+
+    <div class="stop-press" aria-live="off">
+      <b>Stop press</b>
+      <span class="ticker"><span id="ticker">Psychic predicts own victory; nobody surprised.</span><i class="caret"></i></span>
+    </div>
+
+    <main>
+      <section id="how">
+        <h2 class="sec-title" data-print><small class="sc">Rules of play</small>How the Game Is Played</h2>
+        <div class="cols3">
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><path d="M10 36c20-26 80-26 100 0c-20 26-80 26-100 0z"/><circle cx="60" cy="36" r="13"/><circle cx="60" cy="36" r="4" class="fill"/><path d="M22 12l8 9M60 4v11M98 12l-8 9"/></svg>
+            <h3><span class="num">I.</span> The Psychic Gives One Clue</h3>
+            <p>A psychic privately sees where the target sits between two pairs of opposing words, then offers a single clue. Who plays psychic depends on the ring you choose.</p>
+          </article>
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><rect x="30" y="4" width="62" height="62"/><path d="M61 8v54M34 35h54" class="dash"/><path d="M44 46l6 6M50 46l-6 6M68 48l6 6M74 48l-6 6M70 18l8 8M78 18l-8 8"/></svg>
+            <h3><span class="num">II.</span> Four Rounds, No Answers</h3>
+            <p>The guessers mark the board within 60 seconds. No target, no score, not a hint. After round four, all the marks go in the mail together.</p>
+          </article>
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><rect x="16" y="10" width="88" height="52"/><path d="M16 10l44 30 44-30"/><rect x="84" y="15" width="14" height="16" class="red"/></svg>
+            <h3><span class="num">III.</span> The Reply Names a Winner</h3>
+            <p>It shows every clue, every target and every mark. The top of the leaderboard wins the ticket to the circus, with one each for a winning team.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="scoring">
+        <h2 class="sec-title" data-print><small class="sc">By the numbers</small>How Marks Are Scored</h2>
+        <div class="score-table" data-print>
+          <table>
+            <caption class="visually-hidden">Points for a mark, by how far it lands from the target</caption>
+            <thead><tr><th scope="col">Where your mark lands</th><th scope="col">Called</th><th scope="col">Points</th></tr></thead>
+            <tbody>
+              <tr><td>Right on the target</td><td>Bullseye</td><td>1,000</td></tr>
+              <tr><td>Close by</td><td>Close</td><td>750</td></tr>
+              <tr><td>In the neighbourhood</td><td>Warm</td><td>500</td></tr>
+              <tr><td>On the far edge</td><td>Edge</td><td>250</td></tr>
+              <tr><td>Nowhere near, or no mark</td><td>Miss</td><td>0</td></tr>
+            </tbody>
+          </table>
+          <ul class="fine-print">
+            <li>A clue has 90 seconds and a mark has 60. When time runs out, a mark counts where it stands.</li>
+            <li>Once a turn, a psychic may reroll the board and target. The clock keeps running.</li>
+            <li>Anyone can give a clue a nod. Nods score nothing, but the reply crowns the nicest clue.</li>
+            <li>Level scores: Head to Head and team games go to the lowest total distance; Free for All shares the win.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="modes">
+        <h2 class="sec-title" data-print>A Three-Ring Circus</h2>
+        <div class="cols3 ring-cards">
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><circle cx="24" cy="24" r="10"/><path d="M8 62c0-14 7-22 16-22s16 8 16 22"/><circle cx="96" cy="24" r="10"/><path d="M80 62c0-14 7-22 16-22s16 8 16 22"/><path d="M42 20h34m-7-6 7 6-7 6" class="red"/><path d="M78 38H44m7-6-7 6 7 6" class="red"/></svg>
+            <p class="ring-no sc">Ring one</p>
+            <h3>Head to Head</h3>
+            <p class="ring-who">2 players</p>
+            <p>You are both psychic and guesser. You each write a clue at the same moment, swap, then each guess the other’s clue at the same moment. You score for how close your own guess lands.</p>
+            <a class="btn" href="/?open=duel">Play Head to Head</a>
+          </article>
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><circle cx="60" cy="22" r="10" class="red"/><path d="M45 56c0-13 7-20 15-20s15 7 15 20" class="red"/><circle cx="20" cy="30" r="7"/><path d="M9 56c0-10 5-16 11-16s11 6 11 16"/><circle cx="100" cy="30" r="7"/><path d="M89 56c0-10 5-16 11-16s11 6 11 16"/><path d="M4 66h112" class="dash"/></svg>
+            <p class="ring-no sc">Ring two</p>
+            <h3>Free for All</h3>
+            <p class="ring-who">3 to 8 players</p>
+            <p>A psychic is drawn at random each round, and everyone else guesses the same clue. Nobody goes twice until everyone has had a turn. The psychic earns the average of the others’ scores, plus 250 if two or more hit the Bullseye.</p>
+            <a class="btn" href="/?open=free">Play Free for All</a>
+          </article>
+          <article data-print>
+            <svg class="sketch" viewBox="0 0 120 70" aria-hidden="true"><circle cx="14" cy="40" r="7"/><circle cx="34" cy="40" r="7"/><path d="M4 66c0-10 5-14 10-14s10 4 10 14M24 66c0-10 5-14 10-14s10 4 10 14"/><circle cx="86" cy="40" r="7"/><circle cx="106" cy="40" r="7"/><path d="M76 66c0-10 5-14 10-14s10 4 10 14M96 66c0-10 5-14 10-14s10 4 10 14"/><path d="M42 6h36a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H66l-6 7-6-7H42a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" class="red"/><path d="M47 16h26" class="dash"/></svg>
+            <p class="ring-no sc">Ring three</p>
+            <h3>Team Against Team</h3>
+            <p class="ring-who">4 or more, at least 2 on each team</p>
+            <p>Both teams chase the same secret target, each with its own psychic, and both clues are in plain view. Write something only your team will get, like an inside joke. Make it too obvious and the other team can use it too. Each team moves one marker together, everyone seeing it live, and locks it in when all agree.</p>
+            <a class="btn" href="/?open=teams">Play Team Against Team</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="classifieds">
+        <h2 class="sec-title" data-print><small class="sc">Classifieds</small>Wanted: Game Night</h2>
+        <div class="classifieds">
+          <div class="ad" data-print><b class="sc">Three Rings Daily</b><div class="rule"></div><p>Head to head, free for all or in teams. Sealed guesses. Apply within.</p></div>
+          <div class="ad" data-print><b class="sc">Phone Friendly</b><div class="rule"></div><p>Plays on any phone. No app store, no account required.</p></div>
+          <div class="ad tall" data-print><b class="sc">Lost</b><div class="rule"></div><p>One marker. Last seen drifting toward <i>Cute</i>. Answers to “dot”.</p><p class="reward">Reward: 1,000 points</p></div>
+          <div class="ad" data-print><b class="sc">Endless Cards</b><div class="rule"></div><p>Any two axes may be combined. Write your own, too.</p></div>
+          <div class="ad" data-print><b class="sc">Four-Character Rooms</b><div class="rule"></div><p>Share one 4-character code. Friends join in seconds. Inquire today.</p></div>
+          <div class="ad inverse" data-print><b class="sc">Psychic Wanted</b><div class="rule"></div><p>Must be vague, but not too vague. No experience necessary.</p></div>
+          <div class="ad" data-print><b class="sc">For Sale</b><div class="rule"></div><p>Strong opinions on whether a goose is scary. Barely used.</p></div>
+        </div>
+      </section>
+
+      <section class="letters">
+        <h2 class="sec-title" data-print><small class="sc">Letters to the editor</small>Readers Respond</h2>
+        <div class="letter-row">
+          <blockquote data-print><p>“My brother and I scored a bullseye on <i>kale chips</i>. We have not spoken since. It was worth it.”</p><cite>A reader, Tuesday</cite></blockquote>
+          <blockquote data-print><p>“I gave the clue <i>my landlord</i>. Everyone knew exactly where to go. I fear for my landlord.”</p><cite>A reader, by email</cite></blockquote>
+        </div>
+      </section>
+
+      <div class="extra">
+        <h2 class="shout" data-shout>Extra! Extra!</h2>
+        <p>Start a room. Four clues, one envelope, one ticket to the circus.</p>
+        <a class="btn primary big" href="/?open=create">Create a room</a>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-cols">
+        <div class="footer-brand">
+          <b class="footer-name">The Psychic Plane</b>
+          <span>A mail-in party game, published by <b>DaiDai17</b>.</span>
+        </div>
+        <nav aria-label="The game">
+          <b class="sc">The game</b>
+          <a href="/">Front page</a>
+          <a href="/#poll">The Daily Poll</a>
+          <a href="/?open=create">Start a room</a>
+          <a href="/?open=join">Join a room</a>
+        </nav>
+        <nav aria-label="DaiDai17">
+          <b class="sc">DaiDai17</b>
+          <a href="/?open=about">Who we are</a>
+          <a href="/?open=contact">Contact</a>
+          <a href="/?open=privacy">Privacy</a>
+        </nav>
+      </div>
+      <div class="footer-base">
+        <span>© 2026 DaiDai17 · The Psychic Plane</span>
+        <span>The ticket and the mail are make-believe, and it all happens on screen.</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/showbill.js"></script>
+  <script src="js/page.js"></script>
+</body>
+</html>

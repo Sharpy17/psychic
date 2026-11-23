@@ -9,6 +9,7 @@ import { createStatic } from './static.js';
 const root = mkdtempSync(join(tmpdir(), 'pp-static-'));
 writeFileSync(join(root, 'index.html'), `<!doctype html><p>${'front page '.repeat(100)}</p>`);
 writeFileSync(join(root, 'tiny.css'), 'p{}');
+writeFileSync(join(root, 'page-two.html'), '<!doctype html><p>page two</p>');
 const serve = createStatic(root);
 
 // A stand-in for http.ServerResponse that records what was sent.
@@ -44,6 +45,14 @@ test('answers 304 when the browser already has this version', async () => {
   const again = await call('/', { 'if-none-match': first.headers.ETag });
   assert.equal(again.status, 304);
   assert.equal(again.body, null);
+});
+
+test('serves a page at its clean address, without .html', async () => {
+  const res = await call('/page-two');
+  assert.equal(res.status, 200);
+  assert.match(res.headers['Content-Type'], /text\/html/);
+  assert.equal((await call('/page-two/')).status, 200);
+  assert.equal((await call('/no-such-page')).status, 404);
 });
 
 test('refuses paths outside public/, other methods, and missing files', async () => {

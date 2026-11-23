@@ -109,7 +109,9 @@ export function createStatic(root, { renderHtml } = {}) {
     }
     let decoded;
     try { decoded = decodeURIComponent(pathname); } catch { res.writeHead(400, headers); res.end(); return; }
-    const path = normalize(join(root, decoded === '/' ? 'index.html' : decoded));
+    // Pages have clean addresses: /how-to-play serves how-to-play.html.
+    const wanted = decoded === '/' ? 'index.html' : extname(decoded) ? decoded : decoded.replace(/\/+$/, '') + '.html';
+    const path = normalize(join(root, wanted));
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403, headers); res.end(); return; }
     let file;
     try { file = await load(path); } catch {

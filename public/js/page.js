@@ -299,7 +299,7 @@
 
     // A ring card plays its ring wherever you click it, not only on its button.
     document.querySelectorAll('.ring-cards article').forEach(card => card.addEventListener('click', e => {
-      if (!e.target.closest('button, a') && !getSelection().toString()) card.querySelector('button')?.click();
+      if (!e.target.closest('button, a') && !getSelection().toString()) card.querySelector('.btn')?.click();
     }));
     document.querySelectorAll('[data-shout]').forEach(shout => {
     let i = 0;
