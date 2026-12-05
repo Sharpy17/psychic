@@ -1,0 +1,448 @@
+/* Ink: the Psychic Plane drawn flat, by hand, in ink and watercolour, seen through an old
+   cartoon film. The palette comes from the dusk painting behind the page (scene.jpg): warm grey
+   town, rose sky, red-and-cream circus stripes, gold bulbs.
+   Rules: no depth. No drop shadows, no lighting gradients, no 3D tilts. Outlines are ink and
+   wobble (the #ink-rough filters in skin.js); fills are flat washes; things that move do it in 2D. */
+
+:root {
+  --ink: #2a1d17;
+  --paper: #eee1c4;
+  --paper-2: #e6d5b2;
+  --cream: #f6ead0;
+  --rose: #c9735a;
+  --gold: #e2a646;
+  --slate: #6f6763;
+
+  --bg: var(--paper);
+  --panel: var(--cream);
+  --line: var(--ink);
+  --text: var(--ink);
+  --muted: #5d4d42;
+  --red: #b8392b;
+  --accent: var(--red);
+  --zone-4: var(--red);
+  --face: var(--cream);
+  --needle: var(--ink);
+  --backdrop: #2a1d17aa;
+
+  /* A watercolour wash: soft blooms of pigment, laid once over a flat colour. */
+  --wash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .52 0 0 0 0 .36 0 0 0 -1.5 .82'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  /* Paper tooth: fine grain of cold-press watercolour paper. */
+  --tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .08 0 0 0 -1.6 .95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+  /* A pen-drawn border, as four tiled strips so the wobble stays the same size on any box. */
+  --frame: url("/img/ink/edge-h.svg") 0 0 / 640px 18px repeat-x, url("/img/ink/edge-h.svg") 0 100% / 640px 18px repeat-x,
+    url("/img/ink/edge-v.svg") 0 0 / 18px 640px repeat-y, url("/img/ink/edge-v.svg") 100% 0 / 18px 640px repeat-y;
+  --frame-thin: url("/img/ink/edge-h-thin.svg") 0 0 / 640px 18px repeat-x, url("/img/ink/edge-h-thin.svg") 0 100% / 640px 18px repeat-x,
+    url("/img/ink/edge-v-thin.svg") 0 0 / 18px 640px repeat-y, url("/img/ink/edge-v-thin.svg") 100% 0 / 18px 640px repeat-y;
+
+  /* The painting replaces the wooden desk everywhere the desk was used (page, mail room). */
+  --desk: linear-gradient(#1b120e14, #1b120e66), url("/img/ink/scene.jpg") center 30% / cover no-repeat, #3a2c26;
+}
+
+/* ---------- The world behind the page ---------- */
+html { background: #3a2c26; }
+body { background: var(--desk); background-attachment: fixed; }
+.film, .vignette, .motes, .creases, .film-grain, .film-dirt { display: none !important; }
+
+/* ---------- No depth anywhere ---------- */
+html.ink *, html.ink *::before, html.ink *::after { box-shadow: none !important; }
+.masthead h1, .headline, .coupon h2, .story p:first-child::first-letter { text-shadow: none; }
+.tk, .board, .desk-prop, .twine, .loose-stamp, .blotter-corner, .mailbox, .prop, .glasses,
+.pencil-wrap, .cut-blades, .sign-overlay .pen { filter: none; }
+.mail-shadow, .fold-sheen, .btn.primary::after, .rays::after, .spot, .desk-light, .desk-ring { display: none !important; }
+
+/* ---------- The sheet: a page of watercolour paper, outlined in ink ---------- */
+.sheet {
+  background: var(--frame), var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
+  background-blend-mode: normal, normal, normal, normal, multiply, multiply, normal;
+}
+.sheet::before { opacity: 0; }
+.masthead h1, .headline, .dp-sheet .masthead .dp-name { text-shadow: none; }
+
+/* Drawn things wobble (boxes, photos, stamps); running text stays crisp so it reads easily. */
+.contact, .lead-photo, .stop-press b, .stamp { filter: url(#ink-rough); }
+
+/* ---------- Buttons: flat ink-and-wash, wobbly outlines, squash on press ---------- */
+.btn {
+  overflow: visible;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 10px 16px 9px / 10px 15px 9px 14px;
+  background: var(--cream);
+  color: var(--ink);
+  filter: url(#ink-rough);
+  transition: transform 0.18s cubic-bezier(.3, 1.6, .5, 1), background 0.2s ease, color 0.2s ease;
+}
+.btn:hover { background: var(--paper-2); }
+.btn:active { transform: scale(1.08, 0.88); }
+.btn.primary { background: var(--red); color: var(--cream); border-color: var(--ink); }
+.btn.primary:hover { background: #a3301f; border-color: var(--ink); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: transparent; color: var(--red); }
+.btn:disabled, .btn[aria-disabled="true"] { animation: none; transform: none; opacity: 0.55; }
+.next-photo { border: 2px solid var(--ink); border-radius: 10px 6px 9px 7px; background: var(--cream); filter: url(#ink-rough); }
+
+/* The "boil": a drawing that's redrawn every few frames never sits perfectly still. */
+
+
+/* ---------- The playbill: a flat poster, a hand-drawn sunburst, painted bulbs ---------- */
+.playbill { border: 0; outline: 0; background: var(--frame); }
+.playbill::after { content: ""; position: absolute; inset: 10px; background: var(--frame-thin); pointer-events: none; z-index: -1; }
+.bill-bg { background: var(--wash) 0 0 / 600px 600px, #f3e2bf; background-blend-mode: multiply; }
+/* The sunburst: a flat, hand-painted fan of rays (uneven widths, hard edges), centred behind
+   the title and turning slowly, like the rays behind an old cartoon's title card. */
+.rays, .rays::after { -webkit-mask: none; mask: none; }
+.rays {
+  background: conic-gradient(from 0deg at 50% 50%, #e8b98a99 0.0deg 7.5deg, #0000 7.5deg 14.4deg, #e8b98a99 14.4deg 22.9deg, #0000 22.9deg 29.6deg, #e8b98a99 29.6deg 37.7deg, #0000 37.7deg 45.3deg, #e8b98a99 45.3deg 52.0deg, #0000 52.0deg 60.0deg, #e8b98a99 60.0deg 66.6deg, #0000 66.6deg 74.4deg, #e8b98a99 74.4deg 81.1deg, #0000 81.1deg 87.9deg, #e8b98a99 87.9deg 95.7deg, #0000 95.7deg 104.6deg, #e8b98a99 104.6deg 111.5deg, #0000 111.5deg 118.7deg, #e8b98a99 118.7deg 127.1deg, #0000 127.1deg 136.4deg, #e8b98a99 136.4deg 144.6deg, #0000 144.6deg 152.3deg, #e8b98a99 152.3deg 161.8deg, #0000 161.8deg 168.4deg, #e8b98a99 168.4deg 177.5deg, #0000 177.5deg 184.8deg, #e8b98a99 184.8deg 191.8deg, #0000 191.8deg 198.6deg, #e8b98a99 198.6deg 206.1deg, #0000 206.1deg 215.0deg, #e8b98a99 215.0deg 222.0deg, #0000 222.0deg 230.3deg, #e8b98a99 230.3deg 238.7deg, #0000 238.7deg 246.3deg, #e8b98a99 246.3deg 254.5deg, #0000 254.5deg 261.2deg, #e8b98a99 261.2deg 267.8deg, #0000 267.8deg 275.0deg, #e8b98a99 275.0deg 283.5deg, #0000 283.5deg 291.3deg, #e8b98a99 291.3deg 298.7deg, #0000 298.7deg 307.0deg, #e8b98a99 307.0deg 314.8deg, #0000 314.8deg 322.2deg, #e8b98a99 322.2deg 331.1deg, #0000 331.1deg 339.7deg, #e8b98a99 339.7deg 346.9deg, #0000 346.9deg 355.2deg, #e8b98a99 355.2deg 360.0deg);
+  border-radius: 50%;
+  filter: none;
+}
+@media (prefers-reduced-motion: no-preference) { .rays { animation: rays 160s linear infinite !important; } }
+.bulb { background: var(--ink); }
+.bulb-wave i { background: var(--gold); border: 1.5px solid var(--ink); }
+
+/* Circus lettering: flat colour, a thick ink outline and one flat offset, like a painted sign. */
+.names { filter: url(#ink-rough); }
+.bill-huge, html.ink .bill-huge {
+  color: var(--cream);
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.05em 0 var(--red);
+}
+.bill-huge.red, html.ink .bill-huge.red { color: var(--red); text-shadow: 0.05em 0.05em 0 var(--ink); }
+.ribbon { filter: url(#ink-rough); }
+.ribbon span { background: var(--red); border: 2px solid var(--ink); }
+.ribbon::before, .ribbon::after { background: #8e2a1f; }
+
+/* ---------- Tickets: flat, tilted on the page, no lift or 3D turn ---------- */
+.tk, .tk:hover, .tk:focus-within, .tk.pressing {
+  transform: rotate(var(--tilt, 0deg)) !important;
+  filter: url(#ink-rough);
+}
+.tk:hover, .tk:focus-within { --tilt: 0deg; }
+.tk.pressing { transform: scale(1.06, 0.9) !important; }
+.ticket { background: var(--ink); color: var(--cream); }
+.ticket.alt { background: var(--red); }
+button.ticket:hover { background: #3a2a21; }
+.ticket::before { border: 1.5px dashed #f6ead0aa; }
+.tickets-slot::before { background: var(--paper); border: 2px solid var(--ink); }
+.slots input { background: var(--cream); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px 4px 7px 3px; }
+
+/* ---------- Pieces of the page ---------- */
+.coupon { background: var(--wash) 0 0 / 600px 600px, var(--cream); background-blend-mode: multiply; }
+.coupon::before, .coupon::after { background: #e8cf8acc; }
+.contact { background: var(--ink); }
+.daily-ad { background: var(--wash) 0 0 / 600px 600px, var(--cream); background-blend-mode: multiply; border-color: var(--ink); }
+.daily-ad:hover { transform: rotate(-0.6deg); }
+.daily-seal { filter: url(#ink-rough); }
+.daily-seal::before { display: none; }
+.stamp { filter: url(#ink-rough); }
+.board { filter: url(#ink-rough); }
+.axis-label { filter: url(#ink-rough); }
+.lead-photo .photo { filter: sepia(0.35) contrast(1.05); }
+.frame:hover { transform: rotate(-1deg); }
+.ring-cards article:hover, .mode-pick label:not(:has(input:disabled)):hover span { transform: rotate(-0.8deg); }
+
+/* ---------- Pop-ups and letters: flat paper with an inked edge ---------- */
+.modal, .reply, .hole-note, .dp-sheet {
+  background: var(--frame), var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
+  background-blend-mode: normal, normal, normal, normal, multiply, multiply, normal;
+  border: 0;
+}
+.modal-backdrop { backdrop-filter: none; }
+.dp-roll, .dp-core, .dp-curl { background: var(--paper-2); }
+.env-seal { background: var(--red); border: 2px solid var(--ink); }
+.env-inner, .env-flap-in { background: #8a6d44; }
+.env-flap-out { background: #d7bf8f; }
+.blotter { background: #24402f; }
+.hole { background: #1a120e; }
+
+/* ---------- The film: grain, dirt, a vignette and a flicker, over everything ---------- */
+.ink-film { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.ink-film > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Warm the whole picture toward sepia, and take a little colour out of it. */
+.ink-tone { background: #e9c88f; mix-blend-mode: multiply; opacity: 0.16; }
+.ink-grain {
+  inset: -120px;
+  width: auto; height: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .07 0 0 0 0 .04 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 260px 260px;
+  opacity: 0.09;
+  animation: ink-grain 0.5s steps(1) infinite;
+}
+@keyframes ink-grain {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-37px, 22px); }
+  33% { transform: translate(21px, -48px); }
+  50% { transform: translate(-14px, 61px); }
+  67% { transform: translate(52px, 9px); }
+  83% { transform: translate(-58px, -31px); }
+}
+.ink-dirt { mix-blend-mode: normal; opacity: 0.6; }
+.ink-vignette { background: radial-gradient(ellipse 85% 80% at 50% 50%, #0000 70%, #1a0f0a26 90%, #1a0f0a59 100%); }
+/* A faint, slow breathing of the projector lamp; never a strobe. */
+.ink-flicker { background: #fff3d6; mix-blend-mode: soft-light; opacity: 0; animation: ink-flicker 3.2s steps(1) infinite; }
+@keyframes ink-flicker {
+  0% { opacity: 0.015; } 20% { opacity: 0; } 45% { opacity: 0.025; } 60% { opacity: 0.005; } 85% { opacity: 0.02; }
+}
+html.lite .ink-grain, html.lite .ink-dirt, html.lite .ink-flicker { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover, .tk:hover, .tk:focus-within { animation: none; }
+}
+
+/* ---------- Form pieces drawn by hand too ---------- */
+.mode-pick span, .modal input, .clue-write input, .clue-write textarea {
+  border-radius: 10px 6px 12px 7px / 7px 11px 6px 10px;
+  filter: url(#ink-rough);
+}
+.modal input, .clue-write input, .clue-write textarea { background: var(--cream); border: 2px solid var(--ink); }
+
+/* =====================================================================================
+   Cartoon lettering. Everything on the page is lettered by hand, the way a 1930s cartoon's
+   title cards and signs were painted: chunky capitals, cream letters with a thick ink outline
+   and one flat ink offset, letters that sit a little off the line (skin.js tilts each one).
+   ===================================================================================== */
+
+/* The hand-lettered faces (Google Fonts, SIL Open Font License, Latin subset, files in vendor/fonts).
+   Declared here and not in vendor/fonts/fonts.css: that file is cached for a day, so a returning
+   visitor would miss new faces and fall back to the system's cursive font. */
+@font-face { font-family: "Luckiest Guy"; src: url("/vendor/fonts/luckiest-guy-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Grandstander"; src: url("/vendor/fonts/grandstander.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Patrick Hand"; src: url("/vendor/fonts/patrick-hand-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --f-circus: "Luckiest Guy", "Rye", Georgia, serif;
+  --f-wood: "Luckiest Guy", "Ultra", Georgia, serif;
+  --f-head: "Grandstander", "Playfair Display", Georgia, serif;
+  --f-body: "Patrick Hand", "Old Standard TT", Georgia, serif;
+  --f-type: "Patrick Hand", "Special Elite", monospace;
+  --outline: 0.075em;
+}
+body { font-size: 19px; line-height: 1.45; }
+.sc { font-variant: normal; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.92em; }
+
+/* The cartoon title treatment, shared by the big lettering. */
+.bill-huge, html.ink .bill-huge, .shout, .sec-title, .ad-big, .daily-ad .ad-big, .lobby h2, .reply-title, .dp-name {
+  font-family: var(--f-circus);
+  font-weight: 400;
+  color: var(--cream);
+  -webkit-text-stroke: var(--outline) var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.06em 0.07em 0 var(--ink);
+  letter-spacing: 0.02em;
+}
+.bill-huge, html.ink .bill-huge { transform: none; font-size: clamp(3rem, 9.4vw, 7.4rem); line-height: 0.95; }
+.bill-huge.red, html.ink .bill-huge.red, .shout { color: var(--red); text-shadow: 0.06em 0.07em 0 var(--ink); }
+.sec-title { font-size: clamp(2rem, 4.4vw, 3rem); color: var(--gold); --outline: 0.09em; }
+.daily-ad .ad-big { color: var(--cream); --outline: 0.08em; }
+.lobby h2 { color: var(--gold); }
+
+/* Each letter sits a little off the line, at its own tilt (set by skin.js). */
+.ink-word { display: inline-block; white-space: nowrap; }
+.ink-ltr { display: inline-block; white-space: pre; transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); }
+
+/* Medium lettering: headlines and labels in a bouncy hand, outlined only where it's big. */
+.masthead h1 { filter: url(#ink-rough); }
+.headline { font: 800 clamp(1.7rem, 3vw, 2.4rem)/1.08 var(--f-head); color: var(--ink); }
+.deck { font: 500 1.25rem/1.3 var(--f-head); font-style: normal; color: var(--muted); }
+.story p:first-child::first-letter { font-family: var(--f-circus); color: var(--red); -webkit-text-stroke: 0.04em var(--ink); paint-order: stroke fill; }
+.story { text-align: left; hyphens: manual; }
+.arc, .bill-small, .ribbon span, .coupon h2, .coupon-kicker, .lobby-kicker, .game-bar b, .seal-arc, .seal-the, .seal-big { font-family: var(--f-circus); font-weight: 400; }
+.bill-small { letter-spacing: 0.2em; }
+.coupon h2 { font-size: 1.9rem; color: var(--ink); }
+.demo-clue { font-family: var(--f-head); font-weight: 800; }
+
+/* ---------- Buttons: painted signs. Chunky capitals, thick outline, a jiggle when chosen ---------- */
+.btn, .ticket b, .daily-ad .ad-go {
+  font-family: var(--f-circus);
+  font-weight: 400;
+  font-variant: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.btn { border-width: 3px; padding: 10px 20px 8px; font-size: 1.05rem; line-height: 1.1; }
+.btn.primary, .ticket b, .daily-ad .ad-go {
+  color: var(--cream);
+  -webkit-text-stroke: 0.09em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.08em 0 var(--ink);
+}
+.ticket b { font-size: 2.4rem; letter-spacing: 0.03em; }
+.ticket small, .ticket i { font-family: var(--f-circus); letter-spacing: 0.1em; }
+.daily-ad .ad-go { background: var(--red); border: 3px solid var(--ink); border-radius: 12px 8px 14px 9px; filter: url(#ink-rough); }
+@keyframes ink-jiggle {
+  0% { translate: 0 0; } 25% { translate: -1px -2px; } 50% { translate: 1px 0; } 75% { translate: 0 -1px; }
+}
+
+/* Lines are drawn with a pen, thick, not hairlines. */
+.masthead, .dateline, .stop-press { border-color: var(--ink); }
+.story { column-rule: 2px solid #2a1d1755; }
+.steps li + li { border-left: 2px solid #2a1d1766; }
+.stop-press b { font-family: var(--f-circus); font-weight: 400; letter-spacing: 0.08em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover, .tk:hover, .tk:focus-within, .daily-ad .ad-go:hover { animation: none; }
+}
+.steps .sketch, .how-sketch, .dp-how svg { filter: url(#ink-rough); }
+.steps .sketch * { stroke-width: 2.6px; stroke-linecap: round; }
+
+/* =====================================================================================
+   Softer: the paper belongs to the painting. Torn edges that fade out, a watercolour bloom
+   at the rim, and less contrast everywhere (warmer ink, lifted blacks, like an old print).
+   ===================================================================================== */
+:root {
+  --ink: #3b2b22;
+  --red: #b04a38;
+  --muted: #6a5849;
+  --paper: #f2e6cc;
+  --cream: #f8eed8;
+}
+.sheet {
+  /* no ruled border: the edge is the torn paper itself */
+  background: var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
+  background-blend-mode: multiply, multiply, normal;
+  box-shadow: inset 0 0 40px 2px #9a6a3c1f !important;
+  padding-top: 28px;
+  padding-bottom: 20px; /* pigment pooling at the paper's rim */
+  -webkit-mask-box-image: url("/img/ink/paper-mask.svg") 60 / 60px round;
+}
+.ticket { background: #4a3529; }
+.ticket.alt { background: var(--red); }
+button.ticket:hover { background: #573f31; }
+.contact, .stop-press b { background: #4a3529; }
+.btn.primary, .ticket b, .daily-ad .ad-go, .bill-huge, .sec-title, .shout, .daily-ad .ad-big { -webkit-text-stroke-color: var(--ink); }
+.masthead h1 { color: #3b2b22; }
+
+/* Just a faint warm tint over everything; the paper stays bright. */
+.ink-tone { background: #e6c48c; opacity: 0.06; }
+.daily-seal { translate: -36px 10px; }
+@media (max-width: 700px) {
+  .sheet { -webkit-mask-box-image: url("/img/ink/paper-mask.svg") 60 / 24px round; padding-inline: 22px; padding-top: 14px; }
+  .daily-seal { translate: -10px 6px; }
+  .ticket { min-width: 0; padding-inline: 34px; }
+  .ticket b { font-size: 1.75rem; }
+}
+
+/* ---------- Line boil (driven by skin.js, eight frames a second) ---------- */
+/* The painting sits on its own layer so it can weave without repainting the page. */
+body { background: transparent; }
+.ink-bg { position: fixed; inset: -6px; z-index: -1; background: var(--desk); pointer-events: none; }
+.sheet { -webkit-mask-box-image: var(--paper-mask) 60 / 60px round; }
+:root { --paper-mask: url("/img/ink/paper-mask.svg"); }
+@media (max-width: 700px) { .sheet { -webkit-mask-box-image: var(--paper-mask) 60 / 24px round; } }
+/* Painted letters twitch around their place each frame. */
+.ink-ltr { transform: translate(var(--jx, 0), calc(var(--y, 0) + var(--jy, 0))) rotate(calc(var(--r, 0deg) + var(--jr, 0deg))); }
+
+/* ---------- The paper's contour: a thick ink line along the edge (one still image: swapping
+   images on an element this big makes Chrome drop a frame and the page flashes) ---------- */
+:root { --paper-line: url("/img/ink/paper-line.svg"); }
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  border: 60px solid transparent;
+  border-image: var(--paper-line) 60 / 60px round;
+}
+@media (max-width: 700px) {
+  .sheet::after { border-width: 24px; border-image: var(--paper-line) 60 / 24px round; }
+}
+
+/* =====================================================================================
+   Cartoon motion. Everything moves the way a 1930s cartoon does: on curves, with squash and
+   stretch, overshooting and settling, and bobbing to a beat even when idle. Moving things keep
+   their thick ink contour (a flat outline, not a shadow) and boil with the rest of the page.
+   ===================================================================================== */
+:root {
+  --c-out: 2.5px;                                  /* contour weight at rest */
+  --c-hover: 4px;                                  /* and when picked */
+  --spring: cubic-bezier(.34, 1.8, .5, 1);         /* overshoot, then settle */
+  --swing: cubic-bezier(.45, 0, .55, 1);           /* smooth pendulum */
+}
+
+/* Contours for shapes that have no border of their own (cut by masks: tickets, the seal...).
+   Four flat offsets of ink make an even outline that follows every notch. */
+.tk, .tk:hover, .tk:focus-within, .tk.pressing, .daily-seal, .ribbon, .contact, .lead-photo, .axis-label, .coupon .scissors {
+  filter: drop-shadow(var(--c-out) 0 0 var(--ink)) drop-shadow(calc(-1 * var(--c-out)) 0 0 var(--ink))
+          drop-shadow(0 var(--c-out) 0 var(--ink)) drop-shadow(0 calc(-1 * var(--c-out)) 0 var(--ink)) url(#ink-rough);
+}
+.tk:hover, .tk:focus-within, .daily-seal:hover, .daily-seal:focus-visible { --c-out: var(--c-hover); }
+
+/* Buttons and pickable cards: the border is the contour; it thickens when picked. */
+.btn, .mode-pick span, .frame, .ring-cards article, .next-photo, .daily-ad .ad-go {
+  transition: scale 0.45s var(--spring), rotate 0.45s var(--spring), background 0.2s ease, color 0.2s ease, box-shadow 0.15s ease;
+}
+html.ink :is(.btn, .mode-pick label span, .frame, .ring-cards article, .next-photo, .daily-ad .ad-go):is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 calc(var(--c-hover) - 2.5px) var(--ink) !important;
+}
+.btn.ghost:hover { box-shadow: none !important; }
+
+/* Hover: grow with a spring, swing like a hanging sign (left, right, smaller, settle), then sway. */
+.btn:hover, .tk:hover, .tk:focus-within, .daily-ad .ad-go:hover, .daily-seal:hover,
+.mode-pick label:hover span, .frame:hover, .ring-cards article:hover, .next-photo:hover {
+  transform: none;
+  scale: 1.035;
+  animation: ink-swing 0.7s var(--swing), ink-sway 2s var(--swing) 0.7s infinite alternate;
+}
+.tk:hover, .tk:focus-within { scale: 1.02; }
+@keyframes ink-swing {
+  0% { rotate: 0deg; } 25% { rotate: -2.2deg; } 52% { rotate: 1.4deg; } 78% { rotate: -0.6deg; } 100% { rotate: -0.5deg; }
+}
+@keyframes ink-sway { from { rotate: -0.5deg; } to { rotate: 0.5deg; } }
+
+/* Press: squash flat, then spring back up when let go. */
+.btn:active, .mode-pick label:active span, .frame:active, .daily-ad .ad-go:active { scale: 1.05 0.93; transition-duration: 0.08s; animation: none; }
+.tk.pressing { scale: 1.04 0.94; animation: none; }
+
+/* Idle: the main things bob to a beat, squashing a touch at the bottom, each a little off the others. */
+@keyframes ink-bob {
+  0%, 100% { translate: 0 0; scale: 1.005 0.995; }
+  50% { translate: 0 -1.5px; scale: 0.998 1.005; }
+}
+/* (only the main calls to action) */
+.topline .btn.primary, .tk, .extra .btn.primary {
+  animation: ink-bob 2s var(--swing) infinite;
+}
+.tk:nth-child(2) { animation-delay: -0.42s; }
+.extra .btn.primary { animation-delay: -0.2s; }
+/* (the hover and press rules above take over from the bob while you're on a thing) */
+.topline .btn.primary:hover, .tk:hover, .tk:focus-within, .extra .btn.primary:hover, .daily-ad .ad-go:hover,
+.demo-foot .btn.primary:hover, .daily-seal:hover {
+  animation: ink-swing 0.7s var(--swing), ink-sway 2s var(--swing) 0.7s infinite alternate;
+}
+
+/* Pop-ups and notes spring in: squashed small, stretched past full size, then settled. */
+@keyframes ink-pop {
+  0% { scale: 0.85 0.75; rotate: -2deg; opacity: 0; }
+  60% { scale: 1.02 1.03; rotate: 0.5deg; opacity: 1; }
+  80% { scale: 0.995 0.99; rotate: 0deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+.modal { animation: ink-pop 0.6s var(--swing); }
+dialog[open] > * { animation: ink-pop 0.6s var(--swing); }
+.toast { transition: transform 0.5s var(--spring), visibility 0.5s; }
+.shake { animation: ink-shake 0.5s var(--swing); }
+@keyframes ink-shake { 20% { rotate: -3deg; translate: -4px 0; } 45% { rotate: 2deg; translate: 4px 0; } 70% { rotate: -1deg; translate: -1px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .tk, .daily-seal, .daily-ad .ad-go, .mode-pick span, .frame, .ring-cards article, .next-photo { animation: none !important; }
+}
+
+/* =====================================================================================
+   The opening picture (js/opening.js): over the page until the paper lands, then it dissolves.
+   ===================================================================================== */
+.opening { display: none; }
+html[data-intro="full"] .opening {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000; /* under the film, over everything else */
+  background: #141312;
+  /* Failsafe: if the script never runs, get out of the way. */
+  animation: opening-failsafe 0s 12s forwards;
+}
+@keyframes opening-failsafe { to { visibility: hidden; pointer-events: none; } }
+.opening.is-done { pointer-events: none; }
+.opening-canvas { display: block; width: 100%; height: 100%; }
+.opening-skip { position: absolute; right: 20px; bottom: 20px; opacity: 0; transition: opacity 0.4s ease 0.6s; }
+.opening.is-playing .opening-skip { opacity: 1; }
