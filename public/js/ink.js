@@ -3,13 +3,27 @@
 // It adds:
 //   - SVG filters that make ink lines wobble like they were drawn by hand (#ink-rough, #ink-rough-big),
 //     reseeded eight times a second so the lines "boil" like redrawn animation frames;
-//   - the film: grain, dust, hairs and scratches at 12 frames a second, a vignette and a flicker.
+//   - the film: a still grain, a vignette and a faint flicker.
+//   - a stronger, old-cartoon film (?film=strong, remembered; ?film=soft goes back): moving grain,
+//     scanned dust, hairs and scratches, a darker gate and a gentle lamp flicker.
 (() => {
   const root = document.documentElement;
   root.classList.add('ink');
 
+  // Film strength switch: strong by default; ?film=soft (or ?film=strong) switches it, and the
+  // choice is remembered on this device.
+  const FILM_KEY = 'ink-film';
+  try {
+    const asked = new URLSearchParams(location.search).get('film');
+    if (asked === 'strong' || asked === 'soft') localStorage.setItem(FILM_KEY, asked);
+  } catch {}
+  let strongFilm = true;
+  try { strongFilm = localStorage.getItem(FILM_KEY) !== 'soft'; } catch {}
+  if (strongFilm) root.classList.add('film-strong');
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+  const still = false; // motion is never reduced: the animation is the show
 
   const FILTERS = `
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -30,58 +44,106 @@
     const film = document.createElement('div');
     film.className = 'ink-film';
     film.setAttribute('aria-hidden', 'true');
-    film.innerHTML = '<div class="ink-tone"></div><div class="ink-grain"></div><canvas class="ink-dirt"></canvas><div class="ink-vignette"></div><div class="ink-flicker"></div>';
+    // No dust or scratches: specks popping in and out read as pixels jumping.
+    film.innerHTML = '<div class="ink-tone"></div><div class="ink-grain"></div><div class="ink-vignette"></div><div class="ink-flicker"></div>';
     document.body.append(film);
-    if (!still) dirt(film.querySelector('.ink-dirt'));
+    if (strongFilm) strongFilmLayer(film);
   }
 
-  // Dust, hairs and scratches, redrawn 12 times a second like a worn print going through a projector.
-  function dirt(canvas) {
-    const g = canvas.getContext('2d');
-    let w = 0, h = 0, scratches = [];
-    const size = () => {
-      const s = Math.min(1, 900 / Math.max(innerWidth, 1)); // a small canvas, stretched: dirt is soft anyway
-      w = canvas.width = Math.round(innerWidth * s);
-      h = canvas.height = Math.round(innerHeight * s);
+  // The strong film: everything steps together at 12 fps, like a projector, never every frame.
+  // Dust, hairs and scratches are real film scans (two short loops, public/video/film-*.webm):
+  // dark dirt is multiplied in, light specks and scratches are screened in, so only the specks
+  // change the picture and the colours stay as they are.
+  function strongFilmLayer(film) {
+    const before = film.querySelector('.ink-vignette');
+    // The clips play hidden; each tick their current frame is painted into a small canvas. A canvas
+    // that changes 12 times a second is cheap to blend over the page; a full-screen <video> with a
+    // blend mode is blended again on every display frame and halved the frame rate.
+    const clip = src => {
+      const v = document.createElement('video');
+      v.src = src;
+      Object.assign(v, { muted: true, loop: true, playsInline: true, autoplay: !still, preload: 'auto' });
+      v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.append(v);
+      return v;
     };
-    size();
-    addEventListener('resize', size);
-    let last = 0;
-    const frame = (t) => {
-      requestAnimationFrame(frame);
-      if (t - last < 83 || document.hidden || root.classList.contains('lite')) return;
-      last = t;
-      g.clearRect(0, 0, w, h);
-      // specks of dust, mostly dark, a few light (a scratch in the emulsion)
-      const n = 1 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < n; i++) {
-        const light = Math.random() < 0.25;
-        g.fillStyle = light ? 'rgba(255,246,220,.55)' : 'rgba(30,18,10,.55)';
-        g.beginPath();
-        const r = 0.5 + Math.random() * 1.8;
-        g.ellipse(Math.random() * w, Math.random() * h, r, r * (0.5 + Math.random()), Math.random() * 3, 0, Math.PI * 2);
-        g.fill();
-      }
-      // now and then a hair
-      if (Math.random() < 0.05) {
-        g.strokeStyle = 'rgba(30,18,10,.45)';
-        g.lineWidth = 0.8;
-        g.beginPath();
-        let x = Math.random() * w, y = Math.random() * h;
-        g.moveTo(x, y);
-        for (let k = 0; k < 4; k++) { x += (Math.random() - 0.5) * 40; y += (Math.random() - 0.5) * 40; g.quadraticCurveTo(x + 10, y - 10, x, y); }
-        g.stroke();
-      }
-      // vertical scratches that hang around for a few frames and drift
-      if (Math.random() < 0.04) scratches.push({ x: Math.random() * w, life: 3 + Math.floor(Math.random() * 10), a: 0.12 + Math.random() * 0.2 });
-      scratches = scratches.filter((s) => s.life-- > 0);
-      for (const s of scratches) {
-        s.x += (Math.random() - 0.5) * 2;
-        g.fillStyle = `rgba(255,246,220,${s.a})`;
-        g.fillRect(s.x, 0, 0.8, h);
-      }
+    const clips = [clip('/video/film-dark.webm'), clip('/video/film-light.webm')];
+    // The two loops start at different points so their cycles never line up.
+    clips[1].addEventListener('loadedmetadata', () => { clips[1].currentTime = 3.1; }, { once: true });
+    const scans = ['ink-scan ink-scan-dark', 'ink-scan ink-scan-light'].map(cls => {
+      const cv = document.createElement('canvas');
+      cv.className = cls;
+      film.insertBefore(cv, before);
+      return cv;
+    });
+    const sizeScans = () => {
+      for (const cv of scans) { cv.width = Math.ceil(innerWidth / 2); cv.height = Math.ceil(innerHeight / 2); }
     };
-    requestAnimationFrame(frame);
+    sizeScans();
+    addEventListener('resize', sizeScans);
+    function paintScans() {
+      clips.forEach((v, i) => {
+        if (v.readyState < 2) return;
+        const cv = scans[i], g = cv.getContext('2d');
+        // cover: fill the canvas, cropping the clip's overflow
+        const k = Math.max(cv.width / v.videoWidth, cv.height / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
+        g.drawImage(v, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      });
+    }
+    const flicker = film.querySelector('.ink-flicker');
+    // Grain: fresh random noise for every frame (no tile, so no pattern), drawn at half size and
+    // scaled up so each grain is a soft dot of two or three pixels, like film rather than pixels.
+    const grainCv = document.createElement('canvas');
+    grainCv.className = 'ink-fgrain';
+    film.insertBefore(grainCv, before);
+    const gg = grainCv.getContext('2d');
+    let grains = [];
+    const makeGrain = () => {
+      const gw = Math.ceil(innerWidth / 2), gh = Math.ceil(innerHeight / 2);
+      grainCv.width = gw; grainCv.height = gh;
+      grains = [];
+      for (let f = 0; f < (still ? 1 : 6); f++) {
+        const im = gg.createImageData(gw, gh), d = im.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 120; // near-gaussian
+          d[i] = d[i + 1] = d[i + 2] = v;
+          d[i + 3] = 255;
+        }
+        grains.push(im);
+      }
+      gg.putImageData(grains[0], 0, 0);
+    };
+    makeGrain();
+    let grainTimer;
+    addEventListener('resize', () => { clearTimeout(grainTimer); grainTimer = setTimeout(makeGrain, 300); });
+    if (still) return;
+    // The clips rest while the tab is hidden or the page runs lite.
+    const syncClips = () => {
+      const run = !document.hidden && !root.classList.contains('lite');
+      for (const v of clips) run ? v.play().catch(() => {}) : v.pause();
+    };
+    document.addEventListener('visibilitychange', syncClips);
+    new MutationObserver(syncClips).observe(root, { attributes: true, attributeFilter: ['class'] });
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    let flick = 0, flickTo = 0, grainAt = 0, last = 0;
+    function frame() {
+      paintScans();
+      // A different grain frame each time (never the same one twice in a row).
+      grainAt = (grainAt + 1 + ((Math.random() * (grains.length - 1)) | 0)) % grains.length;
+      if (grains[grainAt]) gg.putImageData(grains[grainAt], 0, 0);
+      // The flicker eases toward a new, small level every few frames instead of jumping.
+      if (Math.random() < 0.3) flickTo = rnd(0, 0.025);
+      flick += (flickTo - flick) * 0.5;
+      flicker.style.opacity = flick.toFixed(3);
+    }
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (now - last < 1000 / 12 || document.hidden || root.classList.contains('lite')) return;
+      last = now;
+      frame();
+    }
+    requestAnimationFrame(tick);
   }
 
   // Hand-painted lettering: each letter of the big titles sits a little off the line, at its own
@@ -127,12 +189,11 @@
   }
 
   // Line boil: in hand-drawn animation every frame is traced again, so even a still drawing
-  // shimmers. Eight times a second: the shared wobble filter gets a new seed (every outline
-  // redraws), each painted letter twitches a little, and the painting behind drifts a pixel now and then (gate weave of an old projector).
+  // shimmers. Eight times a second the shared wobble filter gets a new seed (every outline
+  // redraws) and each painted letter twitches a little.
   const SEEDS = [2, 11, 23];
   function boil() {
     const turb = [...document.querySelectorAll('#ink-rough feTurbulence, #ink-rough-big feTurbulence')];
-    const bg = document.querySelector('.ink-bg');
     let f = 0, last = 0;
     const tick = (t) => {
       requestAnimationFrame(tick);
@@ -141,13 +202,11 @@
       if (document.hidden || root.classList.contains('lite') || root.classList.contains('intro-on')) return;
       f = (f + 1) % 3;
       for (const el of turb) el.setAttribute('seed', SEEDS[f] + (el.closest('#ink-rough-big') ? 3 : 0));
-      root.dataset.boil = f;
       for (const l of document.querySelectorAll('.ink-ltr')) {
         l.style.setProperty('--jx', `${((Math.random() - 0.5) * 0.012).toFixed(3)}em`);
         l.style.setProperty('--jy', `${((Math.random() - 0.5) * 0.012).toFixed(3)}em`);
         l.style.setProperty('--jr', `${((Math.random() - 0.5) * 0.7).toFixed(2)}deg`);
       }
-      if (bg && Math.random() < 0.2) bg.style.transform = `translate(${(Math.random() - 0.5) * 1.2}px, ${(Math.random() - 0.5) * 1.2}px)`;
     };
     requestAnimationFrame(tick);
   }
@@ -159,7 +218,21 @@
     document.body.prepend(bg);
     addFilm();
     letters();
-    if (!still) boil();
+    // The line boil belongs to the strong film; the soft version holds every line still.
+    if (!still && strongFilm) boil();
+    // The "Try demo" banner unrolls once the intro is over and it is on screen (see .rolled).
+    const flag = document.querySelector('.demo-flag-wrap');
+    if (flag) {
+      let seen = false;
+      const roll = () => { if (seen && !root.classList.contains('intro-on')) { flag.classList.add('rolled'); io.disconnect(); } };
+      const io = new IntersectionObserver(es => { seen = es.some(e => e.isIntersecting); roll(); }, { threshold: 0.6 });
+      io.observe(flag);
+      document.addEventListener('intro:done', () => setTimeout(roll, 350));
+    }
+    // A ticket's entrance plays once (see .tk-done in ink.css).
+    document.addEventListener('animationend', e => {
+      if (e.animationName === 'tk-in') e.target.classList.add('tk-done');
+    });
     // Rooms draw their lobby later; letter any new titles as they appear.
     new MutationObserver(letters).observe(document.body, { childList: true, subtree: true });
   }

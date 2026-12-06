@@ -19,6 +19,8 @@ export const TYPES = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 };
 const TEXT = new Set(['.html', '.css', '.js', '.json', '.txt', '.webmanifest', '.svg']);
 
@@ -46,10 +48,10 @@ export const SECURITY_HEADERS = {
 };
 
 // Pages, scripts and styles change with each release and have no version in their names, so the
-// browser checks them every time (a cheap 304 when nothing changed). Images and vendored libraries
-// rarely change, so they can sit in the cache for a day.
+// browser checks them every time (a cheap 304 when nothing changed). Images, videos and vendored
+// libraries rarely change, so they can sit in the cache for a day.
 function cacheControl(path) {
-  if (/[\\/](img|vendor)[\\/]/.test(path) || path.endsWith('favicon.svg')) return 'public, max-age=86400';
+  if (/[\\/](img|video|vendor)[\\/]/.test(path) || path.endsWith('favicon.svg')) return 'public, max-age=86400';
   return 'no-cache';
 }
 
@@ -131,6 +133,28 @@ export function createStatic(root, { renderHtml } = {}) {
     let body = file.body;
     if (file.br && /\bbr\b/.test(accepts)) { body = file.br; headers['Content-Encoding'] = 'br'; }
     else if (file.gzip && /\bgzip\b/.test(accepts)) { body = file.gzip; headers['Content-Encoding'] = 'gzip'; }
+    else {
+      // Uncompressed bodies answer a single byte range: browsers fetch videos in pieces, and
+      // Safari won't play one from a server that can't.
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? '').trim());
+      if (range && (range[1] || range[2])) {
+        const size = body.length;
+        const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        if (start > end) {
+          res.writeHead(416, { ...headers, 'Content-Range': `bytes */${size}` });
+          res.end();
+          return;
+        }
+        body = body.subarray(start, end + 1);
+        headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+        headers['Content-Length'] = body.length;
+        res.writeHead(206, headers);
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
     headers['Content-Length'] = body.length;
     res.writeHead(200, headers);
     res.end(req.method === 'HEAD' ? undefined : body);

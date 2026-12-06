@@ -406,10 +406,8 @@ input { border: 2px solid var(--text); background: #fff; }
 }
 
 /* ---------- Printing on scroll: an ink wipe in stepped frames ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .js [data-print] { clip-path: inset(0 100% 0 0); }
-  .js [data-print].printed { animation: print 0.66s steps(6, end) var(--d, 0s) forwards; }
-}
+.js [data-print] { clip-path: inset(0 100% 0 0); }
+.js [data-print].printed { animation: print 0.66s steps(6, end) var(--d, 0s) forwards; }
 @keyframes print {
   0% { clip-path: inset(0 100% 0 0); filter: blur(1.4px); }
   70% { filter: blur(0.5px); }

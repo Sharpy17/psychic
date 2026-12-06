@@ -29,20 +29,38 @@
   --wash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .52 0 0 0 0 .36 0 0 0 -1.5 .82'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
   /* Paper tooth: fine grain of cold-press watercolour paper. */
   --tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .13 0 0 0 0 .08 0 0 0 -1.6 .95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+  /* Smooth paper: one soft tone, lighter in the middle and warmer toward the rim, flat like the
+     rays behind the title (no speckle, no blotches). */
+  --paper-smooth: radial-gradient(ellipse 75% 60% at 50% 35%, #f7edd6 0%, #f2e6cc 55%, #e9d8b6 100%);
   /* A pen-drawn border, as four tiled strips so the wobble stays the same size on any box. */
   --frame: url("/img/ink/edge-h.svg") 0 0 / 640px 18px repeat-x, url("/img/ink/edge-h.svg") 0 100% / 640px 18px repeat-x,
     url("/img/ink/edge-v.svg") 0 0 / 18px 640px repeat-y, url("/img/ink/edge-v.svg") 100% 0 / 18px 640px repeat-y;
   --frame-thin: url("/img/ink/edge-h-thin.svg") 0 0 / 640px 18px repeat-x, url("/img/ink/edge-h-thin.svg") 0 100% / 640px 18px repeat-x,
     url("/img/ink/edge-v-thin.svg") 0 0 / 18px 640px repeat-y, url("/img/ink/edge-v-thin.svg") 100% 0 / 18px 640px repeat-y;
 
-  /* The painting replaces the wooden desk everywhere the desk was used (page, mail room). */
-  --desk: linear-gradient(#1b120e14, #1b120e66), url("/img/ink/scene.jpg") center 30% / cover no-repeat, #3a2c26;
+  /* The desk (page, intro, mail room): one slab of wood, painted once by tools/paint-desk.mjs
+     (img/ink/desk.webp, never tiled), under the lamp's warm pool and two soft bands of sheen on
+     the varnish, falling off into soft dark. Smooth gradients only. */
+  --desk:
+    radial-gradient(ellipse 60% 55% at 45% 38%, #ffd59a33, transparent 72%),
+    radial-gradient(ellipse 90% 85% at 50% 40%, transparent 50%, #1a0f0a55 80%, #120a06aa 100%),
+    linear-gradient(115deg, transparent 18%, #ffe2b412 24%, transparent 31%, transparent 62%, #ffe2b40d 68%, transparent 74%),
+    url("/img/ink/desk.webp") center / cover no-repeat,
+    #77492c;
 }
 
 /* ---------- The world behind the page ---------- */
 html { background: #3a2c26; }
 body { background: var(--desk); background-attachment: fixed; }
 .film, .vignette, .motes, .creases, .film-grain, .film-dirt { display: none !important; }
+/* The intro's desk is bare: just the paper landing on the blotter (no cup, glasses, notes...). */
+.intro .props { display: none !important; }
+/* No dust or scratches in the intro either (they read as pixels jumping). */
+.intro .intro-film { display: none !important; }
+/* The page's own film (.ink-film) sits above the intro too, so the intro adds no tint or grain of
+   its own: the paper and desk keep exactly the page's colours. The desk lines up with .ink-bg. */
+.intro .intro-tint, .intro .intro-grain { display: none !important; }
+.intro .intro-desk { inset: -6px; }
 
 /* ---------- No depth anywhere ---------- */
 html.ink *, html.ink *::before, html.ink *::after { box-shadow: none !important; }
@@ -53,8 +71,7 @@ html.ink *, html.ink *::before, html.ink *::after { box-shadow: none !important;
 
 /* ---------- The sheet: a page of watercolour paper, outlined in ink ---------- */
 .sheet {
-  background: var(--frame), var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
-  background-blend-mode: normal, normal, normal, normal, multiply, multiply, normal;
+  background: var(--frame), var(--paper-smooth), var(--paper);
 }
 .sheet::before { opacity: 0; }
 .masthead h1, .headline, .dp-sheet .masthead .dp-name { text-shadow: none; }
@@ -87,7 +104,7 @@ html.ink *, html.ink *::before, html.ink *::after { box-shadow: none !important;
 /* ---------- The playbill: a flat poster, a hand-drawn sunburst, painted bulbs ---------- */
 .playbill { border: 0; outline: 0; background: var(--frame); }
 .playbill::after { content: ""; position: absolute; inset: 10px; background: var(--frame-thin); pointer-events: none; z-index: -1; }
-.bill-bg { background: var(--wash) 0 0 / 600px 600px, #f3e2bf; background-blend-mode: multiply; }
+.bill-bg { background: #f3e2bf; }
 /* The sunburst: a flat, hand-painted fan of rays (uneven widths, hard edges), centred behind
    the title and turning slowly, like the rays behind an old cartoon's title card. */
 .rays, .rays::after { -webkit-mask: none; mask: none; }
@@ -96,7 +113,9 @@ html.ink *, html.ink *::before, html.ink *::after { box-shadow: none !important;
   border-radius: 50%;
   filter: none;
 }
-@media (prefers-reduced-motion: no-preference) { .rays { animation: rays 160s linear infinite !important; } }
+.rays { animation: rays 160s linear infinite !important; } 
+/* Held still under the intro, so the rays sit where the intro's snapshot drew them at hand-off. */
+html.intro-on .rays { animation-play-state: paused !important; }
 .bulb { background: var(--ink); }
 .bulb-wave i { background: var(--gold); border: 1.5px solid var(--ink); }
 
@@ -131,12 +150,12 @@ button.ticket:hover { background: #3a2a21; }
 .coupon { background: var(--wash) 0 0 / 600px 600px, var(--cream); background-blend-mode: multiply; }
 .coupon::before, .coupon::after { background: #e8cf8acc; }
 .contact { background: var(--ink); }
-.daily-ad { background: var(--wash) 0 0 / 600px 600px, var(--cream); background-blend-mode: multiply; border-color: var(--ink); }
+.daily-ad { background: var(--cream); border-color: var(--ink); }
 .daily-ad:hover { transform: rotate(-0.6deg); }
 .daily-seal { filter: url(#ink-rough); }
 .daily-seal::before { display: none; }
 .stamp { filter: url(#ink-rough); }
-.board { filter: url(#ink-rough); }
+.board { filter: none; } /* the planes stay crisp and still (no wobble, no boil), so marks and lines read clearly */
 .axis-label { filter: url(#ink-rough); }
 .lead-photo .photo { filter: sepia(0.35) contrast(1.05); }
 .frame:hover { transform: rotate(-1deg); }
@@ -144,8 +163,7 @@ button.ticket:hover { background: #3a2a21; }
 
 /* ---------- Pop-ups and letters: flat paper with an inked edge ---------- */
 .modal, .reply, .hole-note, .dp-sheet {
-  background: var(--frame), var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
-  background-blend-mode: normal, normal, normal, normal, multiply, multiply, normal;
+  background: var(--frame), var(--paper-smooth), var(--paper);
   border: 0;
 }
 .modal-backdrop { backdrop-filter: none; }
@@ -165,8 +183,7 @@ button.ticket:hover { background: #3a2a21; }
   inset: -120px;
   width: auto; height: auto;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .07 0 0 0 0 .04 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 260px 260px;
-  opacity: 0.09;
-  animation: ink-grain 0.5s steps(1) infinite;
+  opacity: 0.045; /* still: a moving grain reads as pixels jumping */
 }
 @keyframes ink-grain {
   0% { transform: translate(0, 0); }
@@ -179,15 +196,32 @@ button.ticket:hover { background: #3a2a21; }
 .ink-dirt { mix-blend-mode: normal; opacity: 0.6; }
 .ink-vignette { background: radial-gradient(ellipse 85% 80% at 50% 50%, #0000 70%, #1a0f0a26 90%, #1a0f0a59 100%); }
 /* A faint, slow breathing of the projector lamp; never a strobe. */
-.ink-flicker { background: #fff3d6; mix-blend-mode: soft-light; opacity: 0; animation: ink-flicker 3.2s steps(1) infinite; }
+.ink-flicker { background: #fff3d6; mix-blend-mode: soft-light; opacity: 0; animation: ink-flicker 6s ease-in-out infinite; }
 @keyframes ink-flicker {
   0% { opacity: 0.015; } 20% { opacity: 0; } 45% { opacity: 0.025; } 60% { opacity: 0.005; } 85% { opacity: 0.02; }
 }
 html.lite .ink-grain, html.lite .ink-dirt, html.lite .ink-flicker { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn:hover, .tk:hover, .tk:focus-within { animation: none; }
-}
+/* The strong film (?film=strong): an old cartoon print. Sepia wash, visible grain, a dark
+   rounded gate and a lamp that wavers; ink.js steps the grain, dust and flicker at 12 fps. */
+/* Same warm haze as the soft film (a plain wash, which also lifts the darks a little). */
+html.film-strong .ink-tone { background: #e6c48c; mix-blend-mode: normal; opacity: 0.06; }
+html.film-strong .ink-flicker { animation: none; mix-blend-mode: normal; }
+/* Scanned film dirt (two looping clips, see ink.js): dark dust multiplied, light specks screened. */
+.ink-film > .ink-scan { object-fit: cover; }
+/* No box for the wrapper: a fixed, layered wrapper would isolate the blend modes from the page,
+   and multiply / screen / overlay would then blend against nothing (a veil over the colours). */
+html.film-strong .ink-film { display: contents; }
+html.film-strong .ink-film > * { position: fixed; z-index: 2147483000; }
+html.film-strong .ink-scan-dark { mix-blend-mode: multiply; opacity: 0.12; filter: blur(0.8px); }
+html.film-strong .ink-scan-light { mix-blend-mode: screen; opacity: 0.12; filter: blur(0.8px); }
+html.lite .ink-scan { display: none; }
+/* Grain: a canvas of fresh noise per frame (ink.js), scaled up softly and laid over in overlay,
+   so it shimmers in the mid-tones and leaves the colours alone. Replaces the tiled grain. */
+html.film-strong .ink-grain { display: none; }
+html.film-strong .ink-fgrain { mix-blend-mode: soft-light; opacity: 0.07; image-rendering: auto; }
+html.lite .ink-fgrain { display: none; }
+
 
 /* ---------- Form pieces drawn by hand too ---------- */
 .mode-pick span, .modal input, .clue-write input, .clue-write textarea {
@@ -279,9 +313,6 @@ body { font-size: 19px; line-height: 1.45; }
 .steps li + li { border-left: 2px solid #2a1d1766; }
 .stop-press b { font-family: var(--f-circus); font-weight: 400; letter-spacing: 0.08em; }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn:hover, .tk:hover, .tk:focus-within, .daily-ad .ad-go:hover { animation: none; }
-}
 .steps .sketch, .how-sketch, .dp-how svg { filter: url(#ink-rough); }
 .steps .sketch * { stroke-width: 2.6px; stroke-linecap: round; }
 
@@ -298,9 +329,8 @@ body { font-size: 19px; line-height: 1.45; }
 }
 .sheet {
   /* no ruled border: the edge is the torn paper itself */
-  background: var(--wash) 0 0 / 600px 600px, var(--tooth) 0 0 / 240px 240px, var(--paper);
-  background-blend-mode: multiply, multiply, normal;
-  box-shadow: inset 0 0 40px 2px #9a6a3c1f !important;
+  background: var(--paper-smooth), var(--paper);
+  box-shadow: inset 0 0 60px 6px #9a6a3c26 !important;
   padding-top: 28px;
   padding-bottom: 20px; /* pigment pooling at the paper's rim */
   -webkit-mask-box-image: url("/img/ink/paper-mask.svg") 60 / 60px round;
@@ -377,6 +407,11 @@ html.ink :is(.btn, .mode-pick label span, .frame, .ring-cards article, .next-pho
 }
 .btn.ghost:hover { box-shadow: none !important; }
 
+/* Once a ticket has flown in (ink.js marks it), the entrance is dropped: otherwise ending a hover
+   hands the animation back to it and the ticket flies in again from below. Before the hover
+   rules, so hovering still swings it. */
+.tk.tk-done { animation: none; }
+
 /* Hover: grow with a spring, swing like a hanging sign (left, right, smaller, settle), then sway. */
 .btn:hover, .tk:hover, .tk:focus-within, .daily-ad .ad-go:hover, .daily-seal:hover,
 .mode-pick label:hover span, .frame:hover, .ring-cards article:hover, .next-photo:hover {
@@ -399,16 +434,21 @@ html.ink :is(.btn, .mode-pick label span, .frame, .ring-cards article, .next-pho
   0%, 100% { translate: 0 0; scale: 1.005 0.995; }
   50% { translate: 0 -1.5px; scale: 0.998 1.005; }
 }
-/* (only the main calls to action) */
-.topline .btn.primary, .tk, .extra .btn.primary {
-  animation: ink-bob 2s var(--swing) infinite;
-}
-.tk:nth-child(2) { animation-delay: -0.42s; }
-.extra .btn.primary { animation-delay: -0.2s; }
+/* (not used at rest: under the hand-drawn wobble filter, a 1.5px bob makes the edges crawl) */
 /* (the hover and press rules above take over from the bob while you're on a thing) */
 .topline .btn.primary:hover, .tk:hover, .tk:focus-within, .extra .btn.primary:hover, .daily-ad .ad-go:hover,
 .demo-foot .btn.primary:hover, .daily-seal:hover {
   animation: ink-swing 0.7s var(--swing), ink-sway 2s var(--swing) 0.7s infinite alternate;
+}
+
+/* A ticket hovered while it is still flying in keeps its entrance in the list (animations are
+   matched by name), so the entrance carries on underneath the swing and ending the hover never
+   starts it over. */
+.tk:not(.tk-done):is(:hover, :focus-within) {
+  animation: tk-in 1.1s cubic-bezier(.16, 1, .3, 1) both, ink-swing 0.7s var(--swing), ink-sway 2s var(--swing) 0.7s infinite alternate;
+}
+.tk:nth-child(2):not(.tk-done):is(:hover, :focus-within) {
+  animation: tk-in 1.1s cubic-bezier(.16, 1, .3, 1) 0.12s both, ink-swing 0.7s var(--swing), ink-sway 2s var(--swing) 0.7s infinite alternate;
 }
 
 /* Pop-ups and notes spring in: squashed small, stretched past full size, then settled. */
@@ -424,12 +464,9 @@ dialog[open] > * { animation: ink-pop 0.6s var(--swing); }
 .shake { animation: ink-shake 0.5s var(--swing); }
 @keyframes ink-shake { 20% { rotate: -3deg; translate: -4px 0; } 45% { rotate: 2deg; translate: 4px 0; } 70% { rotate: -1deg; translate: -1px 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn, .tk, .daily-seal, .daily-ad .ad-go, .mode-pick span, .frame, .ring-cards article, .next-photo { animation: none !important; }
-}
 
 /* =====================================================================================
-   The opening picture (js/opening.js): over the page until the paper lands, then it dissolves.
+   The opening film (js/opening.js): over the page until the film ends, then it dissolves.
    ===================================================================================== */
 .opening { display: none; }
 html[data-intro="full"] .opening {
@@ -442,7 +479,112 @@ html[data-intro="full"] .opening {
   animation: opening-failsafe 0s 12s forwards;
 }
 @keyframes opening-failsafe { to { visibility: hidden; pointer-events: none; } }
+/* Once the film is playing, the script is in charge of ending it (it can run past the failsafe). */
+html[data-intro="full"] .opening.is-playing { animation: none; }
 .opening.is-done { pointer-events: none; }
-.opening-canvas { display: block; width: 100%; height: 100%; }
-.opening-skip { position: absolute; right: 20px; bottom: 20px; opacity: 0; transition: opacity 0.4s ease 0.6s; }
-.opening.is-playing .opening-skip { opacity: 1; }
+/* The film is 16:9: it fills wide screens, and on tall ones it is shown whole, letterboxed. */
+.opening-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-aspect-ratio: 4/3) { .opening-video { object-fit: contain; } }
+.opening-skip, .opening-sound { position: absolute; bottom: 20px; opacity: 0; transition: opacity 0.4s ease 0.6s; }
+.opening-skip { right: 20px; }
+.opening-sound { left: 20px; }
+.opening.is-playing .opening-skip, .opening.is-playing .opening-sound { opacity: 1; }
+
+/* Front page without the side boxes: the title stays centered. */
+.sheet > .masthead { grid-template-columns: 1fr; justify-items: center; }
+.sheet > .topline { justify-content: flex-end; }
+
+/* =====================================================================================
+   The front page as a cartoon studio would draw it: the masthead keeps its blackletter with
+   the playbill's red offset, the rules are hand-drawn, and the circus bill is a paid ad.
+   ===================================================================================== */
+.sheet > .masthead h1 { color: var(--ink); text-shadow: 0.04em 0.045em 0 var(--red); letter-spacing: 0.02em; }
+.sheet > .topline { border-bottom: 0; background: url("/img/ink/edge-h-thin.svg") 0 100% / 640px 18px repeat-x; padding-bottom: 14px; }
+.sheet > .masthead {
+  padding-bottom: 18px;
+  background: url("/img/ink/edge-h.svg") 0 100% / 640px 18px repeat-x, url("/img/ink/edge-h-thin.svg") 0 calc(100% - 7px) / 640px 18px repeat-x;
+}
+.playbill { margin-top: 26px; }
+.ad-tab {
+  position: absolute; z-index: 5; left: 28px; top: 0; translate: 0 -55%; rotate: -2deg;
+  margin: 0; padding: 3px 12px;
+  background: var(--ink); color: var(--cream);
+  font: 700 0.72rem/1.6 var(--f-body); letter-spacing: 0.22em; text-transform: uppercase;
+  filter: url(#ink-rough);
+  pointer-events: none;
+}
+@media (max-width: 700px) { .ad-tab { left: 14px; font-size: 0.62rem; letter-spacing: 0.16em; } }
+/* "Psychic Plane" is one name (no ampersand): a word space between the two painted words. */
+.bill-row { column-gap: clamp(12px, 1.8vw, 30px); }
+
+/* The intro stamps the Daily Poll seal onto the paper (intro.js adds .seal-baked); the page's
+   own seal then simply takes over, with no entrance of its own. */
+html.seal-baked:not(.intro-on) .daily-seal { animation: none; }
+
+/* ---------- The sample entry on the front page: a "Try demo" flag and a soft cartoon cut line ---------- */
+.demo-flag-wrap { position: absolute; z-index: 6; left: -12px; top: 0; translate: 0 -62%; rotate: -5deg; pointer-events: none; } /* on the box's top-left corner */
+.demo-flag {
+  position: relative; margin: 0; padding: 4px 26px 6px;
+  background: var(--red); color: var(--cream);
+  font: 400 clamp(1.5rem, 3.2vw, 2.1rem)/1 var(--f-circus); letter-spacing: 0.06em; text-transform: uppercase;
+  -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; text-shadow: 0.05em 0.06em 0 var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+  filter: drop-shadow(2.5px 0 0 var(--ink)) drop-shadow(-2.5px 0 0 var(--ink)) drop-shadow(0 2.5px 0 var(--ink)) drop-shadow(0 -2.5px 0 var(--ink)) url(#ink-rough);
+}
+.slot.is-cut .demo-flag-wrap { visibility: hidden; }
+/* It unfurls once the intro is over and it is on screen (ink.js adds .rolled): the banner opens
+   from the left like a pennant shaken out, a soft fold running along its edge, and settles with a
+   little swing. It is never on the paper during the intro. */
+.js .demo-flag-wrap:not(.rolled) { visibility: hidden; }
+.js .demo-flag { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), #0000) 0 0 / 0% 100% no-repeat; mask: linear-gradient(90deg, #000 calc(100% - 18px), #0000) 0 0 / 0% 100% no-repeat; }
+.demo-roll { position: absolute; left: 0; top: 2px; bottom: 2px; width: 16px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, #0000, #6b1e15aa 55%, #f0b39a66 80%, #0000); border-radius: 50%; }
+.rolled.demo-flag-wrap { animation: flag-swing 1.1s cubic-bezier(.3, 1.4, .5, 1) both; }
+.rolled .demo-flag { animation: flag-open 0.7s cubic-bezier(.5, 0, .25, 1) forwards; }
+.rolled .demo-roll { animation: flag-fold 0.7s cubic-bezier(.5, 0, .25, 1) forwards; }
+@keyframes flag-open { to { -webkit-mask-size: calc(100% + 18px) 100%; mask-size: calc(100% + 18px) 100%; } }
+@keyframes flag-fold { 0% { left: -8px; opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
+@keyframes flag-swing { 0% { rotate: -11deg; } 60% { rotate: -3deg; } 100% { rotate: -5deg; } }
+
+.front .slot { margin-top: 34px; }
+/* "Cut here": a line of round ink dots, faint, instead of a hard dashed border. */
+#entry {
+  --dot: #3b2b2259;
+  border: 4px solid transparent;
+  background:
+    radial-gradient(circle, var(--dot) 1.6px, #0000 2.1px) 0 0 / 12px 4px repeat-x border-box,
+    radial-gradient(circle, var(--dot) 1.6px, #0000 2.1px) 0 100% / 12px 4px repeat-x border-box,
+    radial-gradient(circle, var(--dot) 1.6px, #0000 2.1px) 0 0 / 4px 12px repeat-y border-box,
+    radial-gradient(circle, var(--dot) 1.6px, #0000 2.1px) 100% 0 / 4px 12px repeat-y border-box;
+}
+/* The scissors rest on the line; they no longer run along it on hover. */
+#entry .scissors { transition: none; opacity: 0.55; filter: none; color: var(--ink); } /* the ink contour filled the thin glyph in */
+#entry .scissors, #entry:hover .scissors { left: auto; right: 22px; } /* at the right end of the top line, clear of the flag */
+
+/* ---------- The paper's edge ripples: a second drawing of the contour on ::before, and the two
+   the second slowly fades in and out over the first, which stays solid, so the line never
+   pales; it gently swells and ripples (never a hard swap, which reads as pixels jumping; opacity is also cheap on
+   this big element, where swapping images drops frames).
+   Held on the first drawing while the intro plays, so the hand-off matches its snapshot. ---------- */
+.sheet::before {
+  content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: none; mix-blend-mode: normal;
+  border: 60px solid transparent;
+  border-image: url("/img/ink/paper-line-c.svg") 60 / 60px round;
+  opacity: 0;
+}
+@media (max-width: 700px) { .sheet::before { border-width: 24px; border-image: url("/img/ink/paper-line-c.svg") 60 / 24px round; } }
+.sheet::before { animation: edge-b 0.7s ease-in-out infinite alternate; will-change: opacity; }
+html.intro-on .sheet::after, html.intro-on .sheet::before { animation-play-state: paused; }
+/* The desk drifts very slowly, a few pixels, like a camera that isn't quite locked off. */
+.ink-bg { animation: desk-drift 26s ease-in-out infinite alternate; will-change: transform; }
+html.intro-on .ink-bg { animation-play-state: paused; }
+@keyframes edge-b { from { opacity: 0; } to { opacity: 1; } }
+@keyframes desk-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-3px, 2px) scale(1.004); }
+  66% { transform: translate(2px, -2px) scale(1.002); }
+  100% { transform: translate(-2px, -3px) scale(1.005); }
+}
+html.lite .sheet::after, html.lite .sheet::before, html.lite .ink-bg { animation: none; }
+html.lite .sheet::before { opacity: 0; }

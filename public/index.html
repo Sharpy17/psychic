@@ -23,20 +23,20 @@
   <meta property="og:image:alt" content="The Psychic Plane: a newspaper clipping headlined “Read your friends’ minds by mail”, with a red circus ticket.">
   <meta name="twitter:card" content="summary_large_image">
   <script>
-  // Decide the intro before first paint: it plays on every visit, except for reduced motion,
+  // Decide the intro before first paint: it plays on every visit, except for
   // a game in progress and an invite link.
   (function () {
   var d = document.documentElement;
   var inGame = false;
   try { inGame = !!sessionStorage.getItem('pp-session'); } catch (e) {}
-  // Coming back from a room: no opening, the paper just fades in.
+  // Coming back from a room: no desk intro, the paper just fades in.
   var back = false;
   try { back = !!sessionStorage.getItem('pp-fade'); sessionStorage.removeItem('pp-fade'); } catch (e) {}
   // An invite link (?room=CODE): a friend is waiting, so no intro either, straight to the join box.
   var invited = /[?&]room=[A-Za-z0-9]{4}(&|$)/.test(location.search);
   // A Play link from Page 2 (?open=duel and so on): straight to the box it asked for.
   var opening = /[?&]open=[a-z]+(&|$)/.test(location.search);
-  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = false; // motion is never reduced: the animation is the show
   if ((back || invited || opening) && !still) d.classList.add('page-fade-in');
   var mode = inGame || back || invited || opening || still ? 'none' : 'full';
   d.classList.add('js');
@@ -54,9 +54,11 @@
   <link rel="preload" href="vendor/fonts/luckiest-guy-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/patrick-hand-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <script>document.documentElement.dataset.motion = 'smooth'; /* intro runs at full frame rate here */</script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/board.css">
   <link rel="stylesheet" href="css/page.css">
+  <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/daily.css">
@@ -64,19 +66,12 @@
   <script src="js/ink.js"></script>
 </head>
 <body>
-  <!-- The opening picture (js/opening.js): the painted city, and the front page flying out of the
-       big top to land where the live page sits. Shown only when html[data-intro="full"]. -->
-  <div class="opening" id="opening">
-    <canvas class="opening-canvas" aria-hidden="true"></canvas>
-    <button class="opening-skip btn" type="button">Skip ›</button>
-  </div>
-  <div id="modal-root"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- The desk intro (js/intro.js) and the modal and toast roots are written by js/stage.js. -->
+  <script src="js/stage.js"></script>
   <div class="sheet">
     <div class="creases" aria-hidden="true"></div>
 
     <div class="topline">
-      <span class="sc">Late Edition</span>
       <nav>
         <span class="links"><a href="#daily" data-daily="open" class="daily-link">Daily Poll<sup>new</sup></a><a href="/how-to-play">How to play</a></span>
         <button class="btn ghost" data-action="sound" aria-pressed="true" title="Toggle sound">🔊</button>
@@ -85,26 +80,17 @@
     </div>
 
     <header class="masthead" id="top">
-      <div class="ear left"><b class="sc">Weather</b><span>80% chance of mind-reading. Light clues, clearing by midnight.</span></div>
       <div class="title">
         <h1>The Psychic Plane</h1>
-        <p class="motto">“All the clues that are fit to guess”</p>
       </div>
-      <div class="ear right"><b class="sc">Est. 2026</b><span>Price: one clue. Prize: one circus ticket. Two readers or more.</span></div>
-      <div class="stamp" aria-hidden="true"><span>Extra!</span></div>
     </header>
-
-    <div class="dateline sc"><span>Vol. I · No. 1 · A DaiDai17 paper</span><span id="today">Game Night Edition</span><span>Free · For 2 or more readers</span></div>
-
-    <div class="stop-press" aria-live="off">
-      <b>Stop press</b>
-      <span class="ticker"><span id="ticker">Psychic predicts own victory; nobody surprised.</span><i class="caret"></i></span>
-    </div>
 
     <main>
       <!-- The circus title and the tickets sit at the top, so they're on screen when the page opens.
            The tickets hang over the bottom edge of the bill, as if pinned on top of it. -->
       <section class="playbill" id="playbill" aria-label="Tonight’s show">
+        <!-- The circus bill is printed in the paper as an advertisement. -->
+        <p class="ad-tab" aria-hidden="true">Paid Advertisement</p>
         <div class="bill-bg" aria-hidden="true">
           <div class="rays"></div>
           <div class="spot"></div>
@@ -138,7 +124,6 @@
           <span class="bill-small">The astonishing</span>
           <span class="bill-row">
             <span class="bill-huge">Psychic</span>
-            <span class="bill-amp">&amp;</span>
             <span class="bill-huge red">Plane</span>
           </span>
         </div>
@@ -163,34 +148,9 @@
       </section>
       <p class="bill-fine">Top of the leaderboard wins a ticket to the circus. No downloads. No accounts. <a href="#slot">Try a sample entry</a>.</p>
 
-      <!-- The picture desk: a smaller halftone photo on the left (new on every visit), the story on the right. -->
-      <article class="desk">
-        <div class="desk-pic">
-          <figure class="lead-photo develop">
-            <canvas class="photo" id="photo" data-cell="4.4" aria-label="Halftone staff photo"></canvas>
-            <span class="plate"><b id="plate">Plate 1 of 5</b><span class="sc" id="kicker">Exclusive</span></span>
-            <button class="next-photo" id="next-photo" type="button">Another photo ↻</button>
-          </figure>
-          <p class="caption" id="caption">Staff photo. <i>(Picture desk)</i></p>
-          <div class="contact" aria-label="Contact sheet">
-            <div class="contact-head"><b class="sc">Contact sheet</b><span>Roll 26 · Pick a frame</span></div>
-            <div class="frames" id="frames"></div>
-          </div>
-        </div>
-
-        <div class="desk-copy">
-          <h2 class="headline" id="headline">Local Friends Caught Reading Each Other’s Minds</h2>
-          <p class="deck" id="deck">Experts baffled as a single clue leads an entire group to the very same dot</p>
-          <div class="byline sc">By our Contest Desk, from the front row · Entries close after round four</div>
-          <div class="story">
-            <p>Ladies, gentlemen and undecided parties: the circus is coming, and one seat is up for grabs. To win it, you must read your friends’ minds by mail, head to head, free for all or in teams.</p>
-            <p>“It took thirty seconds to learn,” said one player, “and three hours to stop arguing about whether a goose is scary.” No downloads or accounts are required.</p>
-          </div>
-        </div>
-      </article>
-
       <div class="front">
         <div class="slot" id="slot">
+          <div class="demo-flag-wrap"><p class="demo-flag">Try demo</p><span class="demo-roll" aria-hidden="true"></span></div>
           <aside class="coupon" id="entry" aria-label="Sample contest entry">
             <span class="scissors" aria-hidden="true">✂</span>
             <p class="coupon-kicker">★ Win a ticket to the circus ★</p>
@@ -262,11 +222,6 @@
         <p class="steps-more" data-print><a href="/how-to-play">Full rules, scoring and the three ways to play, on Page 2 →</a></p>
       </section>
 
-      <div class="extra">
-        <h2 class="shout" data-shout>Extra! Extra!</h2>
-        <p>Start a room. Four clues, one envelope, one ticket to the circus.</p>
-        <button class="btn primary big" data-action="create">Create a room</button>
-      </div>
     </main>
     <section id="game" aria-label="Your game" aria-live="off"></section>
     <footer class="site-footer">
@@ -452,6 +407,7 @@
   <script src="js/daily.js"></script>
   <script src="socket.io/socket.io.js"></script>
   <script src="js/game.js"></script>
-  <script src="js/opening.js"></script>
+  <script src="vendor/html2canvas/html2canvas.min.js"></script> <!-- html2canvas 1.4.1, MIT -->
+  <script src="js/intro.js"></script>
 </body>
 </html>

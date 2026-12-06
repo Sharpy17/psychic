@@ -2,7 +2,7 @@
 // the stop-press ticker, stamp ink on buttons and sections that "print" as they scroll in.
 // Loaded before common.js so the board hooks below are in window.LANDING when it reads them.
 (() => {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = false; // motion is never reduced: the animation is the show
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // Small seeded random generator, so hand-drawn shapes look the same every time.

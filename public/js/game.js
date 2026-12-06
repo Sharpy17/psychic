@@ -3,7 +3,7 @@
 (() => {
   const SESSION = 'pp-session';
   const NAME = 'pp-name';
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { matches: false }; // motion is never reduced: the animation is the show
   const root = document.documentElement;
   const screen = document.getElementById('game');
 

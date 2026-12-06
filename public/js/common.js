@@ -194,7 +194,7 @@ function toast(msg) {
 // ---------- Page fade: screens never just snap from one to the next ----------
 // The old page fades off the paper, the new one inks in (soft blur to sharp, a few px rise).
 const PPFade = window.PPFade = (() => {
-  const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden;
+  const quiet = () => document.hidden;
   const fadeOut = (el, ms) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
   async function swap(el, fn) {
     if (!el || quiet()) { fn(); return; }
@@ -266,7 +266,6 @@ function closeModal() {
   const backdrop = modalRoot.querySelector('.modal-backdrop');
   if (!backdrop || backdrop.classList.contains('is-leaving')) return;
   lastFocus?.focus();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { modalRoot.innerHTML = ''; return; }
   backdrop.classList.add('is-leaving');
   setTimeout(() => backdrop.remove(), 220);
 }

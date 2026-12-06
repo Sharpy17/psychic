@@ -21,7 +21,7 @@
   const R0 = 84;                // ball radius
   const TEX = 2;                // pixels per world unit for the painted textures
   const RESIDUE = 1.7;          // creases left once flat
-  const STAMP = { x: 492, y: 64, s: 1 }; // where "EXTRA!" lands, in sheet units (moved to match the page)
+  const STAMP = { x: 492, y: 64, s: 1 }; // where the Daily Poll seal lands, in sheet units (set from the page)
   const LIGHT = norm([-0.38, -0.55, 0.74]);
 
   function norm(v) {
@@ -73,6 +73,20 @@
     }
     m.order = m.tris.map((_, i) => i);
     m.depth = new Float32Array(m.tris.length);
+    // For the cartoon ink: each triangle's neighbour across each edge (-1 on the sheet's border),
+    // and a per-frame tone band and facing.
+    const T = m.tris.length, seen = new Map();
+    m.nbr = new Int32Array(T * 3).fill(-1);
+    m.band = new Int8Array(T);
+    m.front = new Uint8Array(T);
+    m.tris.forEach((t, i) => {
+      for (let e = 0; e < 3; e++) {
+        const a = t[e], b = t[(e + 1) % 3], key = Math.min(a, b) * n + Math.max(a, b);
+        const other = seen.get(key);
+        if (other === undefined) seen.set(key, i * 3 + e);
+        else { m.nbr[i * 3 + e] = (other / 3) | 0; m.nbr[other] = i; }
+      }
+    });
     return m;
   }
 
@@ -96,7 +110,7 @@
         y = rho * Math.sin(m.a[k]);
         z = r * (1 - Math.cos(phi)); // curls toward the camera: print inside
       }
-      const amp = R0 * 0.4 * Math.pow(1 - p, 1.2);
+      const amp = R0 * 0.26 * Math.pow(1 - p, 1.2); // a rounder, cartoon ball: fewer sharp shards
       x += m.nx[k] * (amp + residue * 0.15);
       y += m.ny[k] * (amp + residue * 0.15);
       z += m.nz[k] * (amp + residue);
@@ -333,27 +347,104 @@
     return { canvas: c };
   }
 
+  // The Daily Poll seal, painted from the real one (.daily-seal: same 200-unit drawing, colours,
+  // fonts and words), so the seal stamped on during the intro is the seal the page then shows.
+  const sealEl = document.querySelector('.daily-seal');
+  function sealStyle(sel) {
+    const el = sealEl?.querySelector(sel);
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return {
+      fill: cs.fill, stroke: cs.stroke, width: parseFloat(cs.strokeWidth) || 1,
+      dash: cs.strokeDasharray && cs.strokeDasharray !== 'none' ? cs.strokeDasharray.split(/[ ,]+/).map(parseFloat) : [],
+      font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, spacing: cs.letterSpacing,
+      text: el.textContent,
+    };
+  }
+  let SEAL = null;
+  function readSeal() {
+    if (!sealEl) return;
+    SEAL = {
+      burst: new Path2D(sealEl.querySelector('.seal-burst')?.getAttribute('d') || ''),
+      b: sealStyle('.seal-burst'), face: sealStyle('.seal-face'), ring: sealStyle('.seal-ring:not(.thin)'),
+      thin: sealStyle('.seal-ring.thin'), arc: sealStyle('.seal-arc:not(.seal-bot)'), bot: sealStyle('.seal-bot'),
+      the: sealStyle('.seal-the'), big: sealStyle('.seal-big'),
+      // The page draws an ink contour round the seal (ink.css: four drop-shadows of --c-out):
+      // the same width, in the seal's 200-unit drawing.
+      ink: getComputedStyle(root).getPropertyValue('--ink').trim() || '#3b2b22',
+      out: (2 * (parseFloat(getComputedStyle(sealEl).getPropertyValue('--c-out')) || 0) * 200) / (sealEl.offsetWidth || 200),
+    };
+    for (const k of ['arc', 'bot', 'the', 'big']) if (SEAL[k]) document.fonts?.load(SEAL[k].font).catch(() => {});
+  }
+  // Text along a circle, centred on the top (up = true) or the bottom, upright as an SVG textPath sets it.
+  function arcText(g, st, r, up) {
+    if (!st) return;
+    g.font = st.font;
+    g.letterSpacing = st.spacing === 'normal' ? '0px' : st.spacing;
+    g.fillStyle = st.fill;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    const chars = [...st.text], ws = chars.map(ch => g.measureText(ch).width);
+    let a = (up ? -Math.PI / 2 : Math.PI / 2) + (up ? -1 : 1) * ws.reduce((x, y) => x + y, 0) / 2 / r;
+    chars.forEach((ch, i) => {
+      a += (up ? 1 : -1) * ws[i] / 2 / r;
+      g.save();
+      g.translate(100 + r * Math.cos(a), 100 + r * Math.sin(a));
+      g.rotate(up ? a + Math.PI / 2 : a - Math.PI / 2);
+      g.fillText(ch, 0, 0);
+      g.restore();
+      a += (up ? 1 : -1) * ws[i] / 2 / r;
+    });
+  }
   function drawStamp(g, x, y, s, rot, alpha) {
-    const R = rng(55);
+    if (!SEAL) return;
     g.save();
     g.translate(x, y);
-    g.rotate(rot - 0.16);
+    g.rotate(rot + (9 * Math.PI) / 180); // the seal sits at 9deg on the bill
     g.scale(s, s);
+    g.translate(-100, -100);
     g.globalAlpha = alpha;
-    g.strokeStyle = g.fillStyle = '#b3261e';
-    g.lineWidth = 2.6; g.strokeRect(-58, -21, 116, 42);
-    g.lineWidth = 1; g.strokeRect(-53, -16, 106, 32);
-    g.font = '900 25px "Playfair Display", Georgia, serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('EXTRA!', 0, 1.5);
-    g.fillStyle = '#f3eee2'; // worn rubber: paper shows through
-    for (let i = 0; i < 90; i++) g.fillRect(R() * 124 - 62, R() * 46 - 23, R() * 2.2, R() * 1.6);
+    // (no SVG filter here: a canvas url() filter is drawn on the CPU and stalled the hand-off)
+    if (SEAL.out) {
+      g.lineJoin = 'round';
+      g.lineWidth = SEAL.out;
+      g.strokeStyle = SEAL.ink;
+      g.stroke(SEAL.burst);
+    }
+    g.fillStyle = SEAL.b?.fill || '#b04a38';
+    g.fill(SEAL.burst);
+    const circle = (st, r, fill) => {
+      if (!st) return;
+      g.beginPath();
+      g.arc(100, 100, r, 0, Math.PI * 2);
+      if (fill) { g.fillStyle = st.fill; g.fill(); return; }
+      g.setLineDash(st.dash);
+      g.lineWidth = st.width;
+      g.strokeStyle = st.stroke;
+      g.stroke();
+      g.setLineDash([]);
+    };
+    circle(SEAL.face, 80, true);
+    circle(SEAL.ring, 74);
+    circle(SEAL.thin, 52);
+    arcText(g, SEAL.arc, 62, true);
+    arcText(g, SEAL.bot, 70, false);
+    for (const [st, y] of [[SEAL.the, 88], [SEAL.big, 126]]) {
+      if (!st) continue;
+      g.font = st.font;
+      g.letterSpacing = st.spacing === 'normal' ? '0px' : st.spacing;
+      g.fillStyle = st.fill;
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      g.fillText(st.text, 100, y);
+    }
+    g.letterSpacing = '0px';
     g.restore();
   }
 
   function bakeStamp(tex) {
-    drawStamp(tex.g, STAMP.x, STAMP.y, STAMP.s, 0, 0.72); // as faint as the page's stamp
+    drawStamp(tex.g, STAMP.x, STAMP.y, STAMP.s, 0, 1);
+    root.classList.add('seal-baked'); // the page's seal is already on the paper: no entrance of its own
   }
 
   // ---------- Creases on the real page (drawn in every mode, it's cheap) ----------
@@ -454,7 +545,6 @@
   // Film layers settle to the page's own (weaker) film look; the desk props fade out entirely.
   const dimmed = [...stage.querySelectorAll('.intro-vignette, .intro-tint, .intro-grain, .intro-film, .props')];
   const sheet = document.querySelector('.sheet');
-  const pageStamp = document.querySelector('.stamp');
   let vw, vh, dpr, baseS;
   function resize() {
     vw = stage.clientWidth; // not innerWidth: the page keeps a gutter for its scrollbar
@@ -553,18 +643,112 @@
     ctx.drawImage(img, 0, 0);
   }
 
+  // The crumpled ball, drawn flat like the page's art: a lumpy cream shape with a thick ink
+  // outline, one shadow tone and a few crease strokes. It stands in for the 3D sheet until the
+  // sheet starts to open. Shape and creases are fixed (seeded), so it reads as one drawn object.
+  const BALL = (() => {
+    // Rim: corners alternate out and in, so the outline is angular like crushed paper.
+    const R = rng(31), n = 16, rim = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (R() - 0.5) * 0.22;
+      rim.push([a, (i % 2 ? 0.84 : 0.98) + (R() - 0.5) * 0.1]);
+    }
+    // Creases: zigzag folds running in from the rim, each a polyline of [angle, radius] points.
+    const creases = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + R() * 0.6;
+      const pts = [[a, 0.95]];
+      let ang = a, rad = 0.95;
+      for (let j = 0; j < 3; j++) {
+        rad -= 0.18 + R() * 0.12;
+        ang += (j % 2 ? 1 : -1) * (0.25 + R() * 0.3);
+        pts.push([ang, Math.max(0.08, rad)]);
+      }
+      creases.push(pts);
+    }
+    // Scraps of print on the outside: short grey rules.
+    const print = [];
+    for (let i = 0; i < 5; i++) print.push([R() * Math.PI * 2, 0.3 + R() * 0.45, 0.12 + R() * 0.12]);
+    return { rim, creases, print };
+  })();
+
+  // The painted ball (img/ink/paper-ball.webp, 512 px, the ball's radius is ~220 px of it).
+  // Until it has loaded, the line-drawn ball below stands in.
+  const ballImg = new Image();
+  ballImg.src = '/img/ink/paper-ball.webp';
+
+  function drawCartoonBall(cx, cy, r, rot, alpha) {
+    if (ballImg.complete && ballImg.naturalWidth) {
+      const size = 512 * (r / 220);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.drawImage(ballImg, -size / 2, -size / 2, size, size);
+      ctx.restore();
+      return;
+    }
+    const pt = (a, k) => [cx + Math.cos(a + rot) * r * k, cy + Math.sin(a + rot) * r * k];
+    const shape = (scale, dx = 0, dy = 0) => {
+      const P = BALL.rim.map(([a, k]) => { const [x, y] = pt(a, k * scale); return [x + dx, y + dy]; });
+      ctx.beginPath();
+      P.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+      ctx.closePath();
+    };
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // One flat shadow tone: fill the shape with it, then paint the lit part (the same shape,
+    // nudged toward the lamp at the upper left) back over it, leaving a crescent lower right.
+    ctx.save();
+    shape(1);
+    ctx.fillStyle = '#d4b98a';
+    ctx.fill();
+    ctx.clip();
+    shape(0.97, -r * 0.2, -r * 0.24);
+    ctx.fillStyle = '#f2e6c8';
+    ctx.fill();
+    ctx.restore();
+    // Print scraps, then the creases as zigzag ink folds, plus a scrap of red print in a fold.
+    ctx.strokeStyle = '#8a7a66';
+    ctx.lineWidth = Math.max(1, r * 0.025);
+    for (const [a, k, len] of BALL.print) {
+      const [x0, y0] = pt(a, k), dx = Math.cos(a + rot + 1.3) * r * len, dy = Math.sin(a + rot + 1.3) * r * len;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.stroke();
+    }
+    ctx.strokeStyle = '#3a2416';
+    ctx.lineWidth = Math.max(1.2, r * 0.032);
+    for (const pts of BALL.creases) {
+      ctx.beginPath();
+      pts.forEach(([a, k], i) => ctx[i ? 'lineTo' : 'moveTo'](...pt(a, k)));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#b3261e';
+    ctx.lineWidth = Math.max(1.5, r * 0.05);
+    { const [x0, y0] = pt(2.2, 0.35), [x1, y1] = pt(2.5, 0.5); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    // A highlight tick on the lit side, then the outline.
+    ctx.strokeStyle = '#fffaf0';
+    ctx.lineWidth = Math.max(1.5, r * 0.045);
+    { const [x0, y0] = pt(3.75 - rot, 0.62), [x1, y1] = pt(4.15 - rot, 0.66); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    shape(1);
+    ctx.strokeStyle = '#3a2416';
+    ctx.lineWidth = Math.max(2, r * 0.065);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render(t, frame) {
     const s = stateAt(t);
     const R = rng(frame * 7919 + 1);
     const steady = 1 - s.lift; // the stop-motion wobble dies down as the camera settles
     let jx, jy, jr;
     if (SMOOTH) {
-      const k = t - tl.stamp - 0.15, hit = k > 0 && k < 0.5 ? Math.exp(-k * 9) * 7 * steady : 0;
+      const k = t - tl.stamp - 0.15, hit = sealEl && k > 0 && k < 0.5 ? Math.exp(-k * 9) * 7 * steady : 0;
       jx = Math.sin(k * 70) * hit; jy = Math.cos(k * 55) * hit * 0.6; jr = 0;
       R(); R(); R(); R(); // keep the dust in step with the stop-motion version
       dark.style.opacity = (1 - s.light) * 0.95 * steady;
     } else {
-      const shakeAmp = (t >= tl.stamp + 0.15 && t < tl.stamp + 0.32 ? 6 : 1.4) * steady;
+      const shakeAmp = (sealEl && t >= tl.stamp + 0.15 && t < tl.stamp + 0.32 ? 6 : 1.4) * steady;
       jx = (R() - 0.5) * 2 * shakeAmp; jy = (R() - 0.5) * 2 * shakeAmp; jr = (R() - 0.5) * 0.006 * steady;
       dark.style.opacity = ((1 - s.light) * 0.95 + R() * 0.08) * steady;
     }
@@ -615,14 +799,33 @@
 
     const img = tex.canvas, tw = img.width, th = img.height;
     const bimg = back.canvas, bw2 = bimg.width, bh2 = bimg.height;
-    const { u, v } = mesh;
-    for (const i of order) {
+    const { u, v, band, nbr } = mesh;
+    // Cartoon shading: each facet is lit, plain or in shadow (three flat tones, no gradient), and
+    // ink runs along the ball's outline and wherever the tone or facing changes. The crease ink
+    // fades out as the sheet opens; the outline goes once the camera settles on the page.
+    const creaseInk = clamp01(1 - s.P * 2.2), edgeInk = clamp01(1 - s.P * 1.6) * steady;
+    for (let i = 0; i < tris.length; i++) {
+      const [a, b, c] = tris[i];
+      const area = (mesh.sx[b] - mesh.sx[a]) * (mesh.sy[c] - mesh.sy[a]) - (mesh.sy[b] - mesh.sy[a]) * (mesh.sx[c] - mesh.sx[a]);
+      mesh.front[i] = area > 0 ? 1 : 0;
+      const sh = s.lift >= 1 ? 0 : shadeOf(mesh, tris[i], area <= 0);
+      band[i] = sh > 0.1 ? 1 : sh < -0.07 ? -1 : 0;
+    }
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // While it is still a ball the painted ball stands in for the sheet. As it opens the ball
+    // swells and fades, and the sheet fades in only once it is past its spiky half-open shapes,
+    // so the paper seems to burst out of the ball.
+    const ballA = 1 - clamp01((s.P - 0.12) / 0.2);
+    const meshA = clamp01((s.P - 0.16) / 0.14);
+    const ballR = R0 * 1.12 * S * (1 + clamp01(s.P - 0.02) * 2.2);
+    ctx.globalAlpha = meshA;
+    if (meshA > 0) for (const i of order) {
       const [a, b, c] = tris[i];
       const x0 = mesh.sx[a], y0 = mesh.sy[a], x1 = mesh.sx[b], y1 = mesh.sy[b], x2 = mesh.sx[c], y2 = mesh.sy[c];
       const area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
       if (Math.abs(area) < 0.05) continue;
       const front = area > 0;
-      const shade = s.lift >= 1 ? 0 : shadeOf(mesh, tris[i], !front);
+      const shade = band[i] * 0.3 * Math.pow(1 - s.P, 4); // flat tones only while it's a ball
       // Grow the clip a hair past each edge so facets don't show seams.
       const mx = (x0 + x1 + x2) / 3, my = (y0 + y1 + y2) / 3, grow = 0.8;
       const out = (x, y) => {
@@ -639,17 +842,38 @@
       if (front) mapTri(img, x0, y0, x1, y1, x2, y2, u[a] * tw, v[a] * th, u[b] * tw, v[b] * th, u[c] * tw, v[c] * th);
       else mapTri(bimg, x0, y0, x1, y1, x2, y2, (1 - u[a]) * bw2, v[a] * bh2, (1 - u[b]) * bw2, v[b] * bh2, (1 - u[c]) * bw2, v[c] * bh2);
       if (shade > 0.01) {
-        ctx.fillStyle = `rgba(255,246,226,${Math.min(0.5, shade * 1.25)})`;
+        ctx.fillStyle = `rgba(255,248,232,${shade * 1.6})`;
         ctx.fill();
       } else if (shade < -0.01) {
-        ctx.fillStyle = `rgba(24,14,6,${Math.min(0.72, -shade * 1.35)})`;
+        ctx.fillStyle = `rgba(92,52,30,${-shade * 1.9})`;
         ctx.fill();
       }
       ctx.restore();
+      // Ink on this facet's edges, drawn in painter's order so nearer facets cover it.
+      if (edgeInk > 0.01 || creaseInk > 0.01) {
+        const px = [x0, x1, x2], py = [y0, y1, y2];
+        for (let e = 0; e < 3; e++) {
+          const o = nbr[i * 3 + e];
+          // The sheet's border is the ball's outline; inside, only the strong folds get a line
+          // (lit against shadow, or where the paper turns over).
+          const outline = o < 0;
+          const fold = !outline && (mesh.front[o] !== mesh.front[i] || Math.abs(band[o] - band[i]) > 1);
+          const alpha = outline ? edgeInk : fold ? creaseInk * 0.75 : 0;
+          if (alpha < 0.01) continue;
+          ctx.strokeStyle = `rgba(58,36,22,${alpha})`;
+          ctx.lineWidth = outline ? 2.4 : 1.3;
+          ctx.beginPath();
+          ctx.moveTo(px[e], py[e]);
+          ctx.lineTo(px[(e + 1) % 3], py[(e + 1) % 3]);
+          ctx.stroke();
+        }
+      }
     }
+    ctx.globalAlpha = 1;
+    if (ballA > 0.01) drawCartoonBall(CX, CY, ballR, s.rz + s.rx * 0.3, ballA);
 
     // The stamp coming down, before it is baked into the paper.
-    if (t >= tl.stamp && t < tl.stamp + 0.17) {
+    if (sealEl && t >= tl.stamp && t < tl.stamp + 0.17) { // only if the page has a stamp
       const k = clamp01((t - tl.stamp) / 0.17);
       const lx = STAMP.x - W / 2, ly = STAMP.y - H / 2, cs = Math.cos(s.rz), sn = Math.sin(s.rz);
       const px = CX + (lx * cs - ly * sn) * S, py = CY + (lx * sn + ly * cs) * S;
@@ -669,7 +893,7 @@
     if (t >= LAND[3] + 0.12 && t < tl.unfold - 0.5) once('hint', () => hint.classList.add('show'));
     if (t >= tl.unfold) once('hint-off', () => hint.classList.remove('show'));
     tl.jerks.forEach((at, i) => { if (t >= at) once('jerk' + i, () => crinkle(0.28, 0.38 - i * 0.05)); });
-    if (t >= tl.stamp + 0.17) once('bake', () => { bakeStamp(tex); thud(0.7); });
+    if (sealEl && t >= tl.stamp + 0.17) once('bake', () => { bakeStamp(tex); thud(0.7); });
   }
 
   // ---------- Loop ----------
@@ -705,7 +929,6 @@
     done = true;
     root.classList.remove('intro-on');
     if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
-    if (skipped || !fired.has('bake')) pageStamp?.classList.add('thump');
     // After a full run the canvas already matches the page, so it can dissolve quickly.
     stage.classList.add(skipped ? 'fading' : 'handing-off');
     setTimeout(() => stage.remove(), 450);
@@ -743,11 +966,102 @@
       // (Keep scale at 1.5 or more: at 1, html2canvas drops the sheet's background in places.)
       ignoreElements: el => el.id === 'intro' || el.classList?.contains('creases') || el.classList?.contains('daily-seal'),
       onclone: doc => patchClone(doc, labels),
-    }).then(c => {
+    }).then(c => paperEdge(c, w).then(() => {
       const g = c.getContext('2d');
       g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
       return { canvas: c, g };
+    }));
+  }
+
+  // The sheet's torn edge (-webkit-mask-box-image) and its ink contour (border-image on ::after)
+  // are not drawn by html2canvas: cut and outline the snapshot the same way, as a 9-slice with
+  // "round" tiling, so the paper that lands is the same shape as the page.
+  function loadImg(url) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = url;
     });
+  }
+  function nineSlice(g, im, w, h, slice, b, fill) {
+    const sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+    const mw = sw - 2 * slice, mh = sh - 2 * slice, k = b / slice;
+    const nx = Math.max(1, Math.round((w - 2 * b) / (mw * k))), tx = (w - 2 * b) / nx;
+    const ny = Math.max(1, Math.round((h - 2 * b) / (mh * k))), ty = (h - 2 * b) / ny;
+    const d = (sx, sy, sW, sH, dx, dy, dW, dH) => g.drawImage(im, sx, sy, sW, sH, dx, dy, dW, dH);
+    d(0, 0, slice, slice, 0, 0, b, b);
+    d(sw - slice, 0, slice, slice, w - b, 0, b, b);
+    d(0, sh - slice, slice, slice, 0, h - b, b, b);
+    d(sw - slice, sh - slice, slice, slice, w - b, h - b, b, b);
+    for (let i = 0; i < nx; i++) {
+      d(slice, 0, mw, slice, b + i * tx, 0, tx, b);
+      d(slice, sh - slice, mw, slice, b + i * tx, h - b, tx, b);
+    }
+    for (let i = 0; i < ny; i++) {
+      d(0, slice, slice, mh, 0, b + i * ty, b, ty);
+      d(sw - slice, slice, slice, mh, w - b, b + i * ty, b, ty);
+    }
+    if (fill) d(slice, slice, mw, mh, b, b, w - 2 * b, h - 2 * b);
+  }
+  function paperEdge(c, w) {
+    const cs = getComputedStyle(root);
+    const url = v => (v.match(/url\(\s*["']?([^"')]+)/) || [])[1];
+    const maskUrl = url(cs.getPropertyValue('--paper-mask')), lineUrl = url(cs.getPropertyValue('--paper-line'));
+    if (!maskUrl && !lineUrl) return Promise.resolve();
+    const b = parseFloat(getComputedStyle(sheet, '::after').borderTopWidth) || 60;
+    const h = sheet.offsetHeight, k = c.width / w;
+    return Promise.all([maskUrl && loadImg(maskUrl), lineUrl && loadImg(lineUrl)]).then(([mask, line]) => {
+      const g = c.getContext('2d');
+      g.save();
+      g.setTransform(k, 0, 0, k, 0, 0);
+      if (mask) {
+        const m = document.createElement('canvas');
+        m.width = c.width; m.height = c.height;
+        const mg = m.getContext('2d');
+        mg.setTransform(k, 0, 0, k, 0, 0);
+        nineSlice(mg, mask, w, h, 60, b, true);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(m, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.setTransform(k, 0, 0, k, 0, 0);
+      }
+      if (line) nineSlice(g, line, w, h, 60, b, false);
+      g.restore();
+    });
+  }
+
+  // The sunburst is a conic gradient, which html2canvas skips: paint the same wedges as an SVG.
+  function raysImage(el) {
+    const bg = getComputedStyle(el).backgroundImage;
+    // Chrome reports each stop on its own ("c 0deg, c 7.5deg"): a wedge runs between two stops
+    // of the same colour.
+    const list = [];
+    for (const [, col, a, b] of bg.matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8}|transparent)\s+([\d.]+)deg(?:\s+([\d.]+)deg)?/gi)) {
+      list.push([col, +a]);
+      if (b) list.push([col, +b]);
+    }
+    const stops = [];
+    for (let i = 0; i + 1 < list.length; i++) if (list[i][0] === list[i + 1][0]) stops.push([, list[i][0], list[i][1], list[i + 1][1]]);
+    if (!stops.length) return null;
+    // Painted into a bitmap of the disc's own size (html2canvas mis-sizes SVG backgrounds).
+    const size = Math.min(2400, Math.round(el.offsetWidth * 1.5)), c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d'), m = size / 2, deg = Math.PI / 180;
+    g.beginPath();
+    g.arc(m, m, m, 0, Math.PI * 2);
+    g.clip();
+    for (const [, col, a0, a1] of stops) {
+      if (/^transparent$|,\s*0\)$|^#[0-9a-f]{6}00$/i.test(col)) continue;
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(m, m);
+      g.arc(m, m, m * 1.5, (a0 - 90) * deg, (a1 - 90) * deg); // conic 0deg points up
+      g.closePath();
+      g.fill();
+    }
+    return `url("${c.toDataURL()}")`;
   }
 
   // html2canvas misses a few CSS features; patch its copy of the page so the snapshot matches.
@@ -770,21 +1084,46 @@
       first.textContent = first.textContent.slice(1);
       p.insertBefore(cap, first);
     }
-    // Tiny dot pattern renders as stripes; outlines are skipped.
-    doc.querySelector('.sheet').style.backgroundImage = 'radial-gradient(ellipse at 50% 40%, #0000, #9c7a4a26 95%)';
+    // A tiny dot pattern renders as stripes: swap it for a plain wash. (Plain gradients are kept.)
+    if (/repeating|url\(/.test(getComputedStyle(sheet).backgroundImage)) doc.querySelector('.sheet').style.backgroundImage = 'radial-gradient(ellipse at 50% 40%, #0000, #9c7a4a26 95%)';
     // The playbill's spotlight is a moved disc (the `translate` property is not supported): draw it at rest.
     const spot = doc.querySelector('.spot');
     if (spot) spot.style.cssText = 'inset:0;left:0;top:0;width:auto;aspect-ratio:auto;translate:none;transform:none;background:radial-gradient(circle min(34vw, 380px) at 50% 42%, #fff8e2e6, #fff8e200 72%)';
+    // The sunburst: wedges as an image, and the centring `translate` as a transform.
+    const rays = document.querySelector('.rays'), rayClone = doc.querySelector('.rays');
+    const raysBg = rays && raysImage(rays);
+    if (raysBg && rayClone) {
+      // Place the disc by pixels: html2canvas drops the centring translate and its transform.
+      const pr = rays.offsetParent.getBoundingClientRect(), r = rays.getBoundingClientRect(), d = rays.offsetWidth;
+      Object.assign(rayClone.style, {
+        backgroundImage: raysBg, backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat',
+        translate: 'none', rotate: 'none', transform: 'none', animation: 'none', margin: '0',
+        left: `${r.left + r.width / 2 - d / 2 - pr.left}px`, top: `${r.top + r.height / 2 - d / 2 - pr.top}px`, width: `${d}px`, height: `${d}px`,
+      });
+    }
+    // The hand-drawn rules under the menu and the masthead are background images placed at the
+    // bottom ("100%", "calc(100% - 7px)"), which html2canvas misplaces: pin them in pixels.
+    for (const sel of ['.sheet > .topline', '.sheet > .masthead']) {
+      const el = document.querySelector(sel), c = doc.querySelector(sel);
+      if (!el || !c) continue;
+      const h = el.offsetHeight;
+      c.style.backgroundPosition = sel.endsWith('topline') ? `0 ${h - 18}px` : `0 ${h - 18}px, 0 ${h - 25}px`;
+    }
+    // The "Try demo" banner only arrives after the intro (it unfurls then), so it's not on this paper.
+    const flagClone = doc.querySelector('.demo-flag-wrap');
+    if (flagClone) flagClone.style.visibility = 'hidden';
     window.PP.patchClone?.(doc); // each variant can patch its own details
   }
 
   // Put the canvas stamp exactly where the page's stamp sits.
   function placeStamp() {
-    if (!pageStamp) return;
-    const sr = sheet.getBoundingClientRect(), r = pageStamp.getBoundingClientRect(), k = W / sr.width;
+    if (!sealEl) return;
+    readSeal();
+    // offsetWidth is the seal's own size (its rect is larger, being turned); the centre is the same.
+    const sr = sheet.getBoundingClientRect(), r = sealEl.getBoundingClientRect(), k = W / sr.width;
     STAMP.x = (r.left + r.width / 2 - sr.left) * k;
     STAMP.y = (r.top + r.height / 2 - sr.top) * k;
-    STAMP.s = (pageStamp.offsetWidth * k) / 116; // the drawn stamp is 116 units wide
+    STAMP.s = (sealEl.offsetWidth * k) / 200; // the seal is drawn 200 units wide
   }
 
   // Wait (briefly) for fonts and the snapshot, with the lamp still off, then roll.
