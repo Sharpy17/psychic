@@ -10,6 +10,7 @@ const root = mkdtempSync(join(tmpdir(), 'pp-static-'));
 writeFileSync(join(root, 'index.html'), `<!doctype html><p>${'front page '.repeat(100)}</p>`);
 writeFileSync(join(root, 'tiny.css'), 'p{}');
 writeFileSync(join(root, 'page-two.html'), '<!doctype html><p>page two</p>');
+writeFileSync(join(root, 'clip.mp4'), Buffer.from('0123456789'));
 const serve = createStatic(root);
 
 // A stand-in for http.ServerResponse that records what was sent.
@@ -53,6 +54,27 @@ test('serves a page at its clean address, without .html', async () => {
   assert.match(res.headers['Content-Type'], /text\/html/);
   assert.equal((await call('/page-two/')).status, 200);
   assert.equal((await call('/no-such-page')).status, 404);
+});
+
+test('answers byte ranges for uncompressed files, as video players ask', async () => {
+  const whole = await call('/clip.mp4');
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers['Content-Type'], 'video/mp4');
+  assert.equal(whole.headers['Accept-Ranges'], 'bytes');
+  const part = await call('/clip.mp4', { range: 'bytes=2-5' });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers['Content-Range'], 'bytes 2-5/10');
+  assert.equal(part.body.toString(), '2345');
+  assert.equal((await call('/clip.mp4', { range: 'bytes=7-' })).body.toString(), '789');
+  assert.equal((await call('/clip.mp4', { range: 'bytes=-3' })).body.toString(), '789');
+  assert.equal((await call('/clip.mp4', { range: 'bytes=0-99' })).headers['Content-Range'], 'bytes 0-9/10');
+  const past = await call('/clip.mp4', { range: 'bytes=10-' });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers['Content-Range'], 'bytes */10');
+  // a compressed answer is the whole file, never a slice of the compressed bytes
+  const packedPage = await call('/', { 'accept-encoding': 'br', range: 'bytes=0-9' });
+  assert.equal(packedPage.status, 200);
+  assert.equal(packedPage.headers['Accept-Ranges'], undefined);
 });
 
 test('refuses paths outside public/, other methods, and missing files', async () => {

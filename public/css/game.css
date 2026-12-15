@@ -217,7 +217,6 @@ html:not(.in-game) #game { display: none; }
 @keyframes nice-pop { 0% { scale: 1.35; rotate: -4deg; } 60% { scale: 0.95; } 100% { scale: 1; rotate: 0deg; } }
 .nice-count { flex-basis: 100%; margin: 0; font: 400 1rem/1.3 var(--f-circus); color: var(--red); }
 .nice-count:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .btn.nice.pop, .nice-count.pop { animation: none; } }
 @media (max-width: 680px) { .demo-foot .btn.nice { flex: 1 1 auto; } }
 
 /* Long shows: the row of little marks wraps instead of running off the form. */
@@ -296,7 +295,6 @@ html:not(.in-game) #game { display: none; }
 .journey-score small { display: block; font: italic 400 0.85rem var(--f-body); color: var(--red); }
 .team-panel.is-you .journey-score b { color: var(--red); }
 @media (max-width: 560px) { .team-boards { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .heat-cell { transition: none; } }
 
 /* ---------- The lobby: a newcomer's name stamps onto the list ---------- */
 .lobby-player.is-new { animation: name-stamp 0.55s cubic-bezier(.2, .9, .3, 1.3) both; }
@@ -315,9 +313,6 @@ html:not(.in-game) #game { display: none; }
   100% { scale: 1; rotate: 0deg; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lobby-player.is-new, .contestant.just-sealed { animation: none !important; }
-}
 
 /* ---------- Exits: pop-ups drop away, the letter folds off the desk ---------- */
 .modal-backdrop.is-leaving { animation: fade-out 0.22s ease forwards; pointer-events: none; }
@@ -353,4 +348,3 @@ html.page-fade-in .sheet { animation: page-ink-in 0.32s cubic-bezier(.16, 1, .3,
   animation: copied-stamp 0.32s cubic-bezier(.2, .9, .3, 1.3) both;
 }
 @keyframes copied-stamp { from { opacity: 0; scale: 1.6; rotate: -10deg; } }
-@media (prefers-reduced-motion: reduce) { .btn.is-copied::after { animation: none; } }

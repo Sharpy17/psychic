@@ -25,7 +25,7 @@
     };
     requestAnimationFrame(step);
   }
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { matches: false }; // motion is never reduced: the animation is the show
   const away = (distance) => {
     const d = Math.round(distance * 10) / 10;
     return `${d} ${d === 1 ? 'unit' : 'units'}`;
@@ -149,7 +149,7 @@
     return `Moved by ${esc(names(j.movers))} · travelled ${j.travelled} units · ${j.lockedIn ? `locked in after ${j.seconds}s` : 'time ran out'}`;
   }
 
-  // Plays every team's trail at once; finish() jumps to the end (skips, reduced motion).
+  // Plays every team's trail at once; finish() jumps to the end (skips).
   function replayTrails(panels) {
     const state = panels.map((p) => {
       const counts = new Map();
@@ -420,7 +420,6 @@
   // The letter folds down off the desk instead of vanishing.
   function fold(then) {
     if (!letter.open || letter.classList.contains('is-leaving')) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { letter.close(); then?.(); return; }
     letter.classList.add('is-leaving');
     PPMail.paperSound?.(0.18, 0.14);
     setTimeout(() => { letter.classList.remove('is-leaving'); if (letter.open) letter.close(); then?.(); }, 320);

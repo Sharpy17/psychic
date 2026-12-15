@@ -268,13 +268,3 @@ html:not(.intro-on) .daily-seal { animation: seal-in 0.5s cubic-bezier(0.2, 0.9,
   .dp-stage { padding: 10px 0 24px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html:not(.intro-on) .daily-seal, .seal-spin { animation: none; }
-  .daily-seal { transition: none; }
-  .daily-paper[open]::backdrop { animation: none; }
-  .daily-ad, .daily-ad:hover { transition: none; transform: none; }
-  .dp-verdict-stamp.thump { animation: none; }
-  .crowd-dot, .then-dot { transition: none; }
-  .crowd-dot.nudge .crowd-glow { animation: none; }
-  .cloud-pip.ink-in { animation: none; }
-}

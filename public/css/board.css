@@ -122,10 +122,6 @@
 .board.dragging .you-mark { transform: scale(1.18); }
 .board.dragging .you-glow { animation: none; opacity: 0.16; }
 @keyframes you-breathe { 50% { transform: scale(1.4); opacity: 0.03; } }
-@media (prefers-reduced-motion: reduce) {
-  .board.interactive .you-glow { animation: none; }
-  .you-mark { transition: none; }
-}
 
 @media (max-width: 420px) {
   .axis-label { font-size: 0.85rem; }

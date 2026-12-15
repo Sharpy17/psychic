@@ -51,10 +51,8 @@
   background: repeating-conic-gradient(from 3deg, #fffaf000 0deg 14deg, #fffaf0aa 20deg 24deg, #fffaf000 30deg);
   mix-blend-mode: screen;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .rays { animation: rays 140s linear infinite; }
-  .rays::after { animation: rays-back 70s linear infinite; }
-}
+.rays { animation: rays 140s linear infinite; }
+.rays::after { animation: rays-back 70s linear infinite; }
 @keyframes rays { to { rotate: 360deg; } }
 @keyframes rays-back { to { rotate: -540deg; } }
 
@@ -93,10 +91,7 @@
   background: radial-gradient(circle at 40% 38%, #fffbe8, #ffd27a 45%, #e8952e 80%);
   box-shadow: 0 1px 6px 2px #ffc85a88;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .bulb-wave { animation: bulb 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.14s); will-change: opacity; }
-}
-@media (prefers-reduced-motion: reduce) { .bulb-wave:nth-of-type(2n) { opacity: 1; } }
+.bulb-wave { animation: bulb 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.14s); will-change: opacity; }
 @keyframes bulb { 0%, 100% { opacity: 0.2; } 40%, 60% { opacity: 1; } }
 
 /* Looping decorations rest while they're off screen, and while the intro plays over the page. */
@@ -212,11 +207,9 @@ html.tickets-docked .playbill, html.tickets-docked .tickets-slot { z-index: 15; 
 .tk:nth-child(2) { --tilt: 1.8deg; }
 .tk:hover, .tk:focus-within { --lift: -8px; --tilt: 0deg; filter: drop-shadow(0 24px 18px #2a160b4d) drop-shadow(0 3px 3px #2a160b40); }
 .tk.pressing { --lift: 0px; transition-duration: 0.15s; filter: drop-shadow(0 6px 6px #2a160b40) drop-shadow(0 1px 1px #2a160b40); }
-@media (prefers-reduced-motion: no-preference) {
-  .tk { animation: tk-in 1.1s cubic-bezier(.16, 1, .3, 1) both; }
-  .tk:nth-child(2) { animation-delay: 0.12s; }
-  html.intro-on .tk { animation-play-state: paused; }
-}
+.tk { animation: tk-in 1.1s cubic-bezier(.16, 1, .3, 1) both; }
+.tk:nth-child(2) { animation-delay: 0.12s; }
+html.intro-on .tk { animation-play-state: paused; }
 @keyframes tk-in { from { opacity: 0; translate: 0 70px; scale: 0.92; } }
 
 .ticket {
@@ -501,13 +494,13 @@ a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 :root {
   --rail: 0px;
   --rail-gap: 0px;
-  --pw: min(1120px, calc(100vw - 2 * clamp(8px, 2.2vw, 40px)));
+  --pw: min(1320px, calc(100vw - 2 * clamp(8px, 2.2vw, 40px)));
 }
 @media (min-width: 1240px) and (min-height: 640px) {
   :root[data-ads="on"] {
     --rail: 120px;
     --rail-gap: 14px;
-    --pw: min(1120px, calc(100vw - 15px - 2 * (var(--rail) + 2 * var(--rail-gap))));
+    --pw: min(1320px, calc(100vw - 15px - 2 * (var(--rail) + 2 * var(--rail-gap))));
   }
 }
 @media (min-width: 1440px) and (min-height: 640px) { :root[data-ads="on"] { --rail: 160px; --rail-gap: 16px; } }
@@ -784,7 +777,6 @@ html.is-mailing .hole-note { visibility: hidden; }
 .motes { position: absolute; inset: 0; pointer-events: none; }
 .motes i { position: absolute; border-radius: 50%; background: #ffe7bf; opacity: 0; filter: blur(0.4px); animation: mote ease-in-out infinite alternate; }
 @keyframes mote { 0% { opacity: 0; transform: translate(0, 0); } 35% { opacity: 0.55; } 70% { opacity: 0.3; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
-@media (prefers-reduced-motion: reduce) { .desk-light, .motes i { animation: none; } .motes { display: none; } }
 .mail-shadow { position: absolute; background: #0d0703; box-shadow: 0 20px 34px 4px #0d0703b3; opacity: 0; }
 .mailroom-caption {
   position: absolute;
@@ -1227,15 +1219,12 @@ html.is-mailing .hole-note { visibility: hidden; }
 .btn.primary:hover::after, .btn.primary:focus-visible::after { translate: 110% 0; transition: translate 0.8s cubic-bezier(.16, 1, .3, 1); }
 
 /* ---------- Print-in: sections blur into focus as you reach them, instead of wiping across ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .js [data-print] { clip-path: none; opacity: 0; }
-  .js [data-print].printed { animation: print-soft 0.85s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) forwards; }
-}
+.js [data-print] { clip-path: none; opacity: 0; }
+.js [data-print].printed { animation: print-soft 0.85s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) forwards; }
 @keyframes print-soft {
   from { opacity: 0; filter: blur(6px); translate: 0 10px; }
   to { opacity: 1; filter: none; translate: 0 0; }
 }
-@media (prefers-reduced-motion: reduce) { .btn.primary::after { display: none; } }
 
 /* ========== UI polish ========== */
 
@@ -1288,10 +1277,6 @@ html.intro-on .tickets-slot::before { display: none; }
 .ring-cards article:active { transform: translateY(-1px); transition-duration: 0.1s; }
 .mode-pick label:not(:has(input:disabled)):active span { transform: translate(0, 0); box-shadow: 0 0 0 var(--text); transition-duration: 0.1s; }
 .frame:active { transform: translateY(0) scale(0.97); transition-duration: 0.1s; }
-@media (prefers-reduced-motion: reduce) {
-  .ring-cards article, .mode-pick span, .frame, .ad { transition: none; }
-  .ring-cards article:hover, .frame:hover, .ad:hover, .mode-pick label:hover span { transform: none; }
-}
 
 /* ---------- Signing the folded entry ---------- */
 .sign-overlay { position: absolute; z-index: 2; overflow: visible; pointer-events: none; }

@@ -121,6 +121,3 @@ input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 }
 .toast.show { transform: translate(-50%, 0); visibility: visible; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}

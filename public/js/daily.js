@@ -11,7 +11,7 @@
   const SHARE_HASH = '#poll'; // The link in "Copy my result".
   const LIVE_MS = 20_000; // How often an open paper asks where the dot is now.
   const TIER_MARK = { Bullseye: '🎯', Close: '🟢', Warm: '🟡', Edge: '🟠', Miss: '⚪' };
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { matches: false }; // motion is never reduced: the animation is the show
   const byId = (id) => document.getElementById(id);
   const number = (n) => n.toLocaleString('en-US');
   const SIDES = ['top', 'bottom', 'left', 'right'];

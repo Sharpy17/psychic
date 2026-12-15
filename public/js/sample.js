@@ -22,7 +22,7 @@
   ];
 
   const byId = (id) => document.getElementById(id);
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { matches: false }; // motion is never reduced: the animation is the show
   const number = (n) => n.toLocaleString('en-US');
 
   function scoreFor(pin, target) {

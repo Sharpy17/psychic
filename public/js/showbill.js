@@ -132,7 +132,7 @@
     }
   }
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { matches: false }; // motion is never reduced: the animation is the show
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 
   // Lettering set on an arc: each letter is turned about a centre `radius` px below the line.
